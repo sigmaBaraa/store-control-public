@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="surface-card surface-card--form" id="account-security-card" style="max-width: 760px; margin: 0 auto;">
+    <div class="surface-card__head">
+        <div>
+            <h2 class="surface-card__title">أمان الحساب</h2>
+            <p class="surface-card__subtitle">حدّث كلمة مرورك من هنا. إذا كان التغيير إجباريًا فلن تتمكن من متابعة استخدام اللوحة قبل حفظ كلمة مرور جديدة.</p>
+        </div>
+    </div>
+    {% if error %}
+    <div class="notice danger">{{ error }}</div>
+    {% endif %}
+    {% if force_password_change %}
+    <div class="notice danger">هذه الجلسة تتطلب تغيير كلمة المرور قبل متابعة العمل.</div>
+    {% endif %}
+    <form method="post" class="stack-lg">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="return_to" value="{{ return_to or '/' }}">
+        {% if not force_password_change %}
+        <label class="field">
+            <span>كلمة المرور الحالية</span>
+            <input class="input" type="password" name="current_password" autocomplete="current-password">
+        </label>
+        {% endif %}
+        <div class="grid-2">
+            <label class="field">
+                <span>كلمة المرور الجديدة</span>
+                <input class="input" type="password" name="new_password" required autocomplete="new-password">
+            </label>
+            <label class="field">
+                <span>تأكيد كلمة المرور</span>
+                <input class="input" type="password" name="confirm_password" required autocomplete="new-password">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="button-primary">حفظ كلمة المرور</button>
+            {% if not force_password_change %}
+            <a href="/" class="button-secondary">رجوع</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

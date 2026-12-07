@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body class="font-ui">
+    <main class="login-shell">
+        <section class="page-body page-body--login">
+            <div class="surface-card surface-card--form" style="max-width:520px;margin:0 auto;">
+                <div class="surface-card__head">
+                    <div>
+                        <h1 class="surface-card__title">دخول مدير المنصة</h1>
+                        <p class="surface-card__subtitle">لوحة التشغيل المركزية للمتاجر والاشتراكات وقواعد البيانات.</p>
+                    </div>
+                </div>
+                {% if flash_message %}
+                <div class="inline-alert inline-alert--{% if flash_message.kind == 'success' %}success{% else %}error{% endif %}" role="status" aria-live="polite">
+                    <div class="inline-alert__icon" aria-hidden="true">
+                        {% if flash_message.kind == 'success' %}
+                        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>
+                        {% else %}
+                        <svg viewBox="0 0 24 24"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+                        {% endif %}
+                    </div>
+                    <div class="inline-alert__body">
+                        <strong>{% if flash_message.kind == 'success' %}نجاح{% else %}خطأ{% endif %}</strong>
+                        <span>{{ flash_message.text }}</span>
+                    </div>
+                </div>
+                {% endif %}
+                {% if error %}
+                <div class="notice danger">{{ error }}</div>
+                {% endif %}
+                <form method="post" class="stack-lg">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <label class="field">
+                        <span>اسم المستخدم</span>
+                        <input type="text" name="username" class="input" required autocomplete="username">
+                    </label>
+                    <label class="field">
+                        <span>كلمة المرور</span>
+                        <input type="password" name="password" class="input" required autocomplete="current-password">
+                    </label>
+                    <div class="form-actions">
+                        <button type="submit" class="button-add-primary">دخول المنصة</button>
+                        <a href="/login" class="button-secondary">دخول لوحة المتجر</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

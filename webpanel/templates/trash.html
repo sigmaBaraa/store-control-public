@@ -1,0 +1,281 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+{% set can_trash_restore = has_permission('trash_restore') %}
+{% set can_trash_delete = has_permission('trash_delete_permanent') %}
+<div class="members-page trash-page">
+{% set active_filters_count = [selected_trash_type, selected_deleted_via, selected_deleted_by, selected_search_text] | select | list | length %}
+{% set selected_type_label = "الكل" %}
+{% if selected_trash_type == "member" %}
+{% set selected_type_label = "المبيعات" %}
+{% elif selected_trash_type == "team" %}
+    {% set selected_type_label = "الفرق" %}
+{% elif selected_trash_type == "withdrawal" %}
+    {% set selected_type_label = "السحوبات" %}
+{% elif selected_trash_type == "deposit" %}
+    {% set selected_type_label = "التوريدات" %}
+{% elif selected_trash_type == "user" %}
+    {% set selected_type_label = "المستخدمون" %}
+{% elif selected_trash_type == "supplier" %}
+    {% set selected_type_label = "الموردون" %}
+{% endif %}
+
+<section class="workspace-header workspace-header--members">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">سلة المحذوفات</span>
+        <h2 class="workspace-header__title">العناصر القابلة للاستعادة</h2>
+        <p class="workspace-header__subtitle">راجع العناصر التي نُقلت إلى السلة، صفِّ النتائج كما تريد، ثم استعد ما تحتاجه بدون مغادرة الصفحة.</p>
+    </div>
+    <div class="workspace-header__actions">
+        <form method="get" action="/trash" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="entity_type" value="{{ selected_trash_type }}">
+            <input type="hidden" name="deleted_via" value="{{ selected_deleted_via }}">
+            <input type="hidden" name="deleted_by" value="{{ selected_deleted_by }}">
+            <input type="hidden" name="search_text" value="{{ selected_search_text }}">
+            <label class="members-sort-trigger">
+                <span>ترتيب</span>
+                <select name="sort_by" onchange="this.form.requestSubmit()">
+                    {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+</section>
+
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي العناصر</span>
+        <strong>{{ trash_total }}</strong>
+        <small>كل العناصر الموجودة حاليًا داخل سلة المحذوفات.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>المبيعات</span>
+        <strong>{{ trash_counts.member or 0 }}</strong>
+        <small>عدد سجلات البيع المحذوفة القابلة للاستعادة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الفرق</span>
+        <strong>{{ trash_counts.team or 0 }}</strong>
+        <small>عدد الفرق المحذوفة حاليًا.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>العمليات المالية</span>
+        <strong>{{ (trash_counts.withdrawal or 0) + (trash_counts.deposit or 0) }}</strong>
+        <small>السحوبات والتوريدات التي نُقلت إلى السلة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>المستخدمون</span>
+        <strong>{{ trash_counts.user or 0 }}</strong>
+        <small>حسابات المستخدمين المحذوفة والقابلة للاستعادة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الموردون</span>
+        <strong>{{ trash_counts.supplier or 0 }}</strong>
+        <small>الموردون المحذوفون مع الحفاظ على تاريخ الارتباطات.</small>
+    </article>
+</section>
+
+<section class="surface-card members-inline-filters" aria-label="البحث وفلترة سلة المحذوفات">
+    <form method="get" action="/trash#trash-list-card" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="search" name="search_text" value="{{ selected_search_text }}" placeholder="الاسم أو المعرّف أو سبب الحذف">
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>النوع</span>
+            <select name="entity_type">
+                <option value="">الكل</option>
+                {% for option in trash_type_options %}
+                <option value="{{ option.value }}" {% if selected_trash_type == option.value %}selected{% endif %}>{{ option.label }}{% if option.count %} ({{ option.count }}){% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>طريقة الحذف</span>
+            <select name="deleted_via">
+                <option value="">الكل</option>
+                {% for option in trash_via_options %}
+                <option value="{{ option.value }}" {% if selected_deleted_via == option.value %}selected{% endif %}>{{ option.label }}{% if option.count %} ({{ option.count }}){% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>حُذف بواسطة</span>
+            <select name="deleted_by">
+                <option value="">كل المستخدمين</option>
+                {% for option in trash_deleted_by_options %}
+                {% set option_value = option.deleted_by_name or option.deleted_by_id or '' %}
+                {% set option_label = option.deleted_by_name or ('#' ~ option.deleted_by_id) %}
+                <option value="{{ option_value }}" {% if selected_deleted_by == option_value %}selected{% endif %}>{{ option_label }}{% if option.count %} ({{ option.count }}){% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+{% if active_filters_count %}
+<div class="members-filter-bar" aria-label="الفلاتر النشطة">
+    <div class="members-filter-chips">
+        {% if selected_trash_type %}
+        <a class="members-filter-chip" href="/trash?page=1&deleted_via={{ selected_deleted_via }}&deleted_by={{ selected_deleted_by }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}" data-preserve-scroll data-live-page>
+            <span>النوع: {{ selected_type_label }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_deleted_via %}
+        <a class="members-filter-chip" href="/trash?page=1&entity_type={{ selected_trash_type }}&deleted_by={{ selected_deleted_by }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}" data-preserve-scroll data-live-page>
+            <span>من خلال: {{ selected_deleted_via }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_deleted_by %}
+        <a class="members-filter-chip" href="/trash?page=1&entity_type={{ selected_trash_type }}&deleted_via={{ selected_deleted_via }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}" data-preserve-scroll data-live-page>
+            <span>حُذف بواسطة: {{ selected_deleted_by }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_search_text %}
+        <a class="members-filter-chip" href="/trash?page=1&entity_type={{ selected_trash_type }}&deleted_via={{ selected_deleted_via }}&deleted_by={{ selected_deleted_by }}&sort_by={{ selected_sort_by }}" data-preserve-scroll data-live-page>
+            <span>بحث: {{ selected_search_text }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<section class="panel section-shell section-shell--soft" id="trash-list-card">
+    <div class="panel-head">
+        <div>
+            <h2>العناصر المحذوفة</h2>
+            <span>بطاقات موحدة تسهّل مراجعة العناصر واستعادتها عند الحاجة.</span>
+        </div>
+    </div>
+
+    {% if trash_items %}
+    <div class="members-list">
+        {% for item in trash_items %}
+        {% set entity_label = 'غير محدد' %}
+        {% set entity_tone = 'warning' %}
+        {% if item.entity_type == 'member' %}
+            {% set entity_label = 'بيع' %}
+            {% set entity_tone = 'active' %}
+        {% elif item.entity_type == 'team' %}
+            {% set entity_label = 'فريق' %}
+            {% set entity_tone = 'warning' %}
+        {% elif item.entity_type == 'withdrawal' %}
+            {% set entity_label = 'سحب' %}
+            {% set entity_tone = 'danger' %}
+        {% elif item.entity_type == 'deposit' %}
+            {% set entity_label = 'توريد' %}
+            {% set entity_tone = 'success' %}
+        {% elif item.entity_type == 'user' %}
+            {% set entity_label = 'مستخدم' %}
+            {% set entity_tone = 'indigo' %}
+        {% elif item.entity_type == 'supplier' %}
+            {% set entity_label = 'مورد' %}
+            {% set entity_tone = 'warning' %}
+        {% elif item.entity_type == 'invoice_resend' %}
+            {% set entity_label = 'فاتورة معاد إرسالها' %}
+            {% set entity_tone = 'danger' %}
+        {% endif %}
+        <article class="member-card">
+            <div class="member-card__identity">
+                <div class="member-card__identity-copy">
+                    <div class="member-card__title-row">
+                        <details class="actions-menu member-card__menu" style="z-index: 20;">
+                            <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                            <div class="actions-menu__panel">
+                                {% if can_trash_restore %}
+                                <form method="post" action="/trash/{{ item.id }}/restore" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="استعادة العنصر" data-confirm-text="سيتم إرجاع العنصر إلى النظام إذا لم يوجد تعارض مع البيانات الحالية. هل تريد المتابعة؟" data-loading-text="جارِ استعادة العنصر...">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="entity_type" value="{{ selected_trash_type }}">
+                                    <input type="hidden" name="deleted_via" value="{{ selected_deleted_via }}">
+                                    <input type="hidden" name="deleted_by" value="{{ selected_deleted_by }}">
+                                    <input type="hidden" name="search_text" value="{{ selected_search_text }}">
+                                    <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+                                    <input type="hidden" name="page" value="{{ trash_page }}">
+                                    <button type="submit" class="button-secondary">استعادة</button>
+                                </form>
+                                {% endif %}
+                                {% if can_trash_delete %}
+                                <form method="post" action="/trash/{{ item.id }}/delete" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف نهائي" data-confirm-text="سيتم حذف هذا العنصر نهائيًا من سلة المحذوفات، ولن يكون قابلًا للاستعادة بعد ذلك. هل تريد المتابعة؟" data-loading-text="جارِ الحذف النهائي...">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="entity_type" value="{{ selected_trash_type }}">
+                                    <input type="hidden" name="deleted_via" value="{{ selected_deleted_via }}">
+                                    <input type="hidden" name="deleted_by" value="{{ selected_deleted_by }}">
+                                    <input type="hidden" name="search_text" value="{{ selected_search_text }}">
+                                    <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+                                    <input type="hidden" name="page" value="{{ trash_page }}">
+                                    <button type="submit" class="button-danger">حذف نهائي</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </details>
+                        <strong class="member-card__name" title="{{ item.display_name or '-' }}">{{ item.display_name or '-' }}</strong>
+                        <span class="member-card__id">#{{ item.id }}</span>
+                    </div>
+                    <span class="member-card__email">{{ entity_label }} داخل سلة المحذوفات</span>
+                    <div class="member-card__meta-pills">
+                        <span class="member-card__pill">المعرف الأصلي #{{ item.entity_id or '-' }}</span>
+                        <span class="member-card__pill member-card__pill--money">{{ item.deleted_at|date_only }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card__section">
+                <span class="member-card__section-label">نوع العنصر والحذف</span>
+                <strong class="member-card__section-value">{{ entity_label }}</strong>
+                <span class="member-card__section-meta">{{ item.deleted_via or 'غير محدد' }}</span>
+                <span class="member-card__section-note">المعرف الأصلي: {{ item.entity_id or '-' }}</span>
+            </div>
+
+            <div class="member-card__section">
+                <span class="member-card__section-label">حُذف بواسطة</span>
+                <strong class="member-card__section-value">{{ item.deleted_by_name or '-' }}</strong>
+                <span class="member-card__section-meta">{{ item.deleted_by_id or '-' }}</span>
+                <span class="member-card__section-note">تاريخ الحذف: {{ item.deleted_at|date_only }}</span>
+            </div>
+
+            <div class="member-card__section member-card__section--status">
+                <span class="member-card__section-label">الحالة</span>
+                <span class="pill pill--{{ entity_tone }}">داخل المحذوفات</span>
+                <span class="member-card__section-meta">متاح للاستعادة عند عدم وجود تعارض</span>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="members-list__empty">
+        <span class="members-list__empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <strong>لا توجد عناصر مطابقة داخل سلة المحذوفات</strong>
+        <span>جرّب تغيير الفلاتر أو مسح البحث للوصول إلى العناصر المحذوفة المتاحة.</span>
+    </div>
+    {% endif %}
+
+    <div class="pagination">
+        <span>الصفحة {{ trash_page }} من {{ trash_pages }}</span>
+        <div class="page-links">
+            {% for page_no in trash_links %}
+            <a class="page-link {% if page_no == trash_page %}active{% endif %}" href="/trash?page={{ page_no }}&entity_type={{ selected_trash_type }}&deleted_via={{ selected_deleted_via }}&deleted_by={{ selected_deleted_by }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}" data-live-page>{{ page_no }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="surface-card" style="max-width: 760px; margin: 0 auto; text-align: center;">
+    <div class="surface-card__head" style="justify-content: center;">
+        <div>
+            <h2 class="surface-card__title">صلاحيات غير كافية</h2>
+            <p class="surface-card__subtitle">{{ message or "ليس لديك صلاحية الوصول إلى هذه الصفحة" }}</p>
+        </div>
+    </div>
+    <div style="display: grid; gap: 1rem; padding: 0 1.5rem 1.5rem;">
+        <p class="permission-denied__copy">يمكنك العودة إلى صفحة مسموح بها أو التواصل مع مدير النظام لتحديث صلاحياتك.</p>
+        <div class="form-actions" style="justify-content: center;">
+            <a href="{{ back_path or '/' }}" class="button-secondary">العودة</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

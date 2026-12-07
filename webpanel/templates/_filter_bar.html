@@ -1,0 +1,24 @@
+{% macro inline_filter_form(action, aria_label, form_class="", panel_class="", extra_attrs="") -%}
+<section class="surface-card members-inline-filters{% if panel_class %} {{ panel_class }}{% endif %}" aria-label="{{ aria_label }}">
+    <form method="get" action="{{ action }}" class="members-inline-filters__form{% if form_class %} {{ form_class }}{% endif %}" {% if extra_attrs %}{{ extra_attrs|safe }}{% endif %}>
+        {{ caller() }}
+    </form>
+</section>
+{%- endmacro %}
+
+{% macro inline_filter_panel(aria_label, layout_class="", panel_class="") -%}
+<section class="surface-card members-inline-filters{% if panel_class %} {{ panel_class }}{% endif %}" aria-label="{{ aria_label }}">
+    <div class="members-inline-filters__form{% if layout_class %} {{ layout_class }}{% endif %}">
+        {{ caller() }}
+    </div>
+</section>
+{%- endmacro %}
+
+{% macro inline_filter_actions(submit_label="تطبيق", actions_class="") -%}
+<div class="members-inline-filters__actions{% if actions_class %} {{ actions_class }}{% endif %}">
+    {% if submit_label %}
+    <button type="submit">{{ submit_label }}</button>
+    {% endif %}
+    {{ caller() if caller is defined else "" }}
+</div>
+{%- endmacro %}

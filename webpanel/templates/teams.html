@@ -1,0 +1,666 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+<div class="teams-page members-page">
+{% set can_teams_add = has_permission('teams_add') %}
+{% set can_teams_edit = has_permission('teams_edit') %}
+{% set can_teams_delete = has_permission('teams_delete') %}
+{% set can_teams_renew = has_permission('teams_renew') %}
+{% set can_data_export = has_permission('data_export') %}
+{% if not edit_team and not selected_team and not add_team_page %}
+{% set active_filters_count = [selected_team_service, selected_team_status, selected_team_search_text] | select | list | length %}
+{% set total_teams_count = teams_all_total|default(total_teams|default(teams_total, true), true) %}
+{% set active_teams_count = teams | selectattr("status_class", "equalto", "active") | list | length %}
+{% set expired_teams_count = teams | selectattr("status_class", "equalto", "expired") | list | length %}
+{% endif %}
+
+<section class="workspace-header workspace-header--members">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">{% if edit_team or selected_team or add_team_page %}إدارة الفرق{% else %}الفرق{% endif %}</span>
+        <h2 class="workspace-header__title">{% if edit_team %}تعديل الفريق{% elif selected_team %}تفاصيل الفريق{% elif add_team_page %}إضافة فريق{% else %}الفرق{% endif %}</h2>
+        {% if edit_team %}
+        <p class="workspace-header__subtitle">حدّث بيانات الفريق وتواريخه وتكلفته من صفحة واضحة ومتكاملة.</p>
+        {% elif selected_team %}
+        <p class="workspace-header__subtitle">اعرض تفاصيل الفريق وأعضائه المرتبطين به من صفحة مستقلة وواضحة.</p>
+        {% elif add_team_page %}
+        <p class="workspace-header__subtitle">صفحة مستقلة لإضافة فريق جديد فقط، بدون إظهار قائمة الفرق أسفل النموذج.</p>
+        {% endif %}
+    </div>
+    <div class="workspace-header__actions">
+        {% if edit_team %}
+        <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>العودة إلى الفرق</a>
+        {% elif add_team_page %}
+        <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>العودة إلى الفرق</a>
+        {% elif selected_team %}
+        {% if detail_context_return_to %}
+        <a href="{{ detail_context_return_to }}" class="button-secondary" data-preserve-scroll>العودة للسياق السابق</a>
+        {% endif %}
+        <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>العودة إلى الفرق</a>
+        {% if can_teams_edit %}
+        <a href="/teams/{{ selected_team.id }}/edit{{ teams_query }}" class="button-add-primary">فتح التعديل</a>
+        {% endif %}
+        {% if can_teams_renew %}
+        <a href="/teams/{{ selected_team.id }}/renew{{ teams_query }}" class="button-secondary">فتح التجديد</a>
+        {% endif %}
+        {% else %}
+        {% if can_teams_add %}
+        <a href="/teams/add{{ teams_query }}" class="button-add-primary members-add-trigger">+ إضافة فريق</a>
+        {% endif %}
+        {% if can_data_export %}
+        <a
+            href="/teams/export.xlsx?service_key={{ selected_team_service }}&status={{ selected_team_status }}&search_text={{ selected_team_search_text }}&sort_by={{ selected_sort_by }}"
+            class="button-secondary members-export-trigger"
+        >
+            تصدير إكسل
+        </a>
+        {% endif %}
+        <form method="get" action="/teams" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="service_key" value="{{ selected_team_service }}">
+            <input type="hidden" name="status" value="{{ selected_team_status }}">
+            <input type="hidden" name="search_text" value="{{ selected_team_search_text }}">
+            <label class="members-sort-trigger">
+                <span>ترتيب</span>
+                <select name="sort_by" onchange="this.form.requestSubmit()">
+                    {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+{% if not edit_team and not selected_team and not add_team_page %}
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي الفرق</span>
+        <strong>{{ total_teams_count }}</strong>
+        <small>إجمالي الفرق المتاحة في النظام.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>النتائج الحالية</span>
+        <strong>{{ teams_total }}</strong>
+        <small>بعد تطبيق الفلاتر والبحث الحالي.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الفرق النشطة</span>
+        <strong>{{ active_teams_count }}</strong>
+        <small>عدد الفرق النشطة ضمن النتائج الحالية.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الفرق المنتهية</span>
+        <strong>{{ expired_teams_count }}</strong>
+        <small>عدد الفرق المنتهية ضمن النتائج الحالية.</small>
+    </article>
+</section>
+
+<section class="surface-card members-inline-filters" aria-label="البحث وفلترة الفرق">
+    <form method="get" action="/teams#teams-list-card" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="text" name="search_text" value="{{ selected_team_search_text }}" placeholder="اسم فريق أو رقم أو خدمة">
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الخدمة</span>
+            <select name="service_key">
+                <option value="">كل الخدمات</option>
+                {% for service in services %}
+                <option value="{{ service.key }}" {% if selected_team_service == service.key %}selected{% endif %}>{{ service.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الحالة</span>
+            <select name="status">
+                <option value="">كل الحالات</option>
+                <option value="active" {% if selected_team_status == "active" %}selected{% endif %}>نشط</option>
+                <option value="expired" {% if selected_team_status == "expired" %}selected{% endif %}>منتهي</option>
+            </select>
+        </label>
+
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+{% if active_filters_count %}
+<div class="members-filter-bar" aria-label="الفلاتر النشطة">
+    <div class="members-filter-chips">
+        {% if selected_team_service %}
+        <a class="members-filter-chip" href="/teams?status={{ selected_team_status }}&search_text={{ selected_team_search_text }}&sort_by={{ selected_sort_by }}#teams-list-card" data-preserve-scroll data-live-page>
+            <span>الخدمة:
+                {% for service in services if service.key == selected_team_service %}{{ service.label }}{% endfor %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_team_status %}
+        <a class="members-filter-chip" href="/teams?service_key={{ selected_team_service }}&search_text={{ selected_team_search_text }}&sort_by={{ selected_sort_by }}#teams-list-card" data-preserve-scroll data-live-page>
+            <span>الحالة:
+                {% if selected_team_status == "active" %}نشط{% elif selected_team_status == "expired" %}منتهي{% else %}غير معروف{% endif %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_team_search_text %}
+        <a class="members-filter-chip" href="/teams?service_key={{ selected_team_service }}&status={{ selected_team_status }}&sort_by={{ selected_sort_by }}#teams-list-card" data-preserve-scroll data-live-page>
+            <span>البحث: {{ selected_team_search_text }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% elif add_team_page %}
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="team-form-card">
+            <div class="surface-card__head">
+                <div>
+                    <h3 class="surface-card__title">إضافة فريق جديد</h3>
+                    <p class="surface-card__subtitle">صفحة كاملة ومريحة لإضافة فريق جديد من الهاتف أو من أي شاشة صغيرة، مع الحفاظ على نفس الحقول والمنطق الحالي.</p>
+                </div>
+                <a href="/teams{{ teams_query }}#teams-list-card" class="surface-card__link">العودة إلى الفرق</a>
+            </div>
+
+            <form method="post" action="/teams/add" class="form-grid member-add-form" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إضافة الفريق...">
+                <input type="hidden" name="return_to" value="/teams/add{{ teams_query }}">
+                <label>
+                    <span>اسم الفريق *</span>
+                    <input type="text" name="name" required>
+                </label>
+                <label>
+                    <span>الخدمة *</span>
+                    <select name="service_type" required>
+                        <option value="" disabled {% if not selected_team_service %}selected{% endif %}>اختر الخدمة</option>
+                        {% for service in services %}
+                        <option value="{{ service.key }}" {% if selected_team_service == service.key %}selected{% endif %}>{{ service.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    <span>تاريخ الإنشاء *</span>
+                    <div class="input-with-action">
+                        <input type="date" name="created_at" required data-team-created-at>
+                        <button type="button" class="button-secondary button-secondary--compact" data-fill-today="[name='created_at']">اليوم</button>
+                    </div>
+                </label>
+                <label>
+                    <span>المدة بالأيام *</span>
+                    <input type="number" min="1" step="1" name="duration_days" value="30" placeholder="مثال: 30" required data-team-duration>
+                </label>
+                <label>
+                    <span>تاريخ الانتهاء *</span>
+                    <input type="date" name="ends_at" required data-team-ends-at>
+                </label>
+                <label>
+                    <span>تكلفة الفريق *</span>
+                    <input type="number" step="0.01" min="0.01" name="team_cost" required data-team-cost>
+                </label>
+                <label>
+                    <span>المورد *</span>
+                    <select name="supplier_id" required data-team-supplier-select>
+                        <option value="">اختر موردًا موجودًا</option>
+                        <option value="__new__">إدخال مورد جديد</option>
+                        {% for supplier in supplier_options %}
+                        <option value="{{ supplier.id }}">{{ supplier.name }}{% if supplier.contact_summary and supplier.contact_summary != '-' %} • {{ supplier.contact_summary }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label data-team-supplier-new-field hidden>
+                    <span>اسم المورد الجديد *</span>
+                    <input type="text" name="supplier_name" placeholder="اسم المورد الجديد" data-team-supplier-name>
+                </label>
+                <label class="member-editor__span-full">
+                    <span>ملاحظات</span>
+                    <textarea name="notes" rows="4"></textarea>
+                </label>
+                <div class="form-actions">
+                    <button type="submit">إضافة الفريق</button>
+                </div>
+            </form>
+        </article>
+    </div>
+</section>
+
+{% else %}
+<section class="overview-strip">
+    <article class="overview-card">
+        <span>{% if edit_team %}الفريق المحدد{% else %}الفريق المعروض{% endif %}</span>
+        <strong>{% if edit_team %}#{{ edit_team.id }}{% else %}#{{ selected_team.id }}{% endif %}</strong>
+        <small>{% if edit_team %}أنت في صفحة تعديل بيانات الفريق الحالية.{% else %}أنت في صفحة عرض تفاصيل الفريق الحالية.{% endif %}</small>
+    </article>
+    <article class="overview-card">
+        <span>الخدمة الحالية</span>
+        <strong>{% if edit_team %}{{ edit_team.service_label }}{% else %}{{ selected_team.service_label }}{% endif %}</strong>
+        <small>{% if edit_team %}يمكنك تغيير الخدمة أو الإبقاء عليها كما هي.{% else %}الخدمة المرتبطة بهذا الفريق حاليًا.{% endif %}</small>
+    </article>
+    <article class="overview-card">
+        <span>تاريخ الانتهاء</span>
+        <strong>{% if edit_team %}{{ edit_team.ends_at|date_only }}{% else %}{{ selected_team.ends_at|date_only }}{% endif %}</strong>
+        <small>{% if edit_team %}متاح لك التجديد السريع من نفس الصفحة.{% else %}يمكنك فتح التعديل أو التجديد من هذه الشاشة.{% endif %}</small>
+    </article>
+    <article class="overview-card">
+        <span>عدد الأعضاء</span>
+        <strong>{% if edit_team %}{{ edit_team.members_count|default(0, true) }}{% else %}{{ selected_team.members_count|default(selected_team.members|length, true) }}{% endif %}</strong>
+        <small>{% if edit_team %}عدد الأعضاء المرتبطين بالفريق قبل الحفظ.{% else %}عدد الأعضاء الحاليين في هذا الفريق.{% endif %}</small>
+    </article>
+</section>
+{% endif %}
+
+{% if edit_team %}
+<section class="member-editor" id="team-form-card">
+        <article class="surface-card member-editor__hero">
+            <div class="member-editor__hero-copy">
+                <span class="eyebrow">مساحة الفريق</span>
+                <h3 class="member-editor__hero-title">تعديل الفريق</h3>
+                <p class="member-editor__hero-subtitle">{% if can_teams_edit %}راجع بيانات الفريق الحالية، ثم حدّث الاسم أو الخدمة أو التواريخ أو التكلفة من نفس الصفحة بطريقة أوضح وأسهل.{% else %}هذه الصفحة متاحة للقراءة فقط لأن صلاحية تعديل الفرق غير متوفرة لهذا الحساب.{% endif %}</p>
+            </div>
+            <div class="member-editor__hero-actions">
+                <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>إلغاء</a>
+                {% if can_teams_edit %}
+                <button type="submit" form="team-edit-form">حفظ التغييرات</button>
+                {% endif %}
+            </div>
+        </article>
+
+        <div class="member-editor__layout">
+            <form method="post" action="/teams/{{ edit_team.id }}/edit{{ teams_query }}" id="team-edit-form" class="member-editor__main" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ حفظ الفريق...">
+                <fieldset {% if not can_teams_edit %}disabled{% endif %} style="display: contents;">
+                <article class="surface-card member-editor__section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات الفريق</h3>
+                        <p class="surface-card__subtitle">حدّث الاسم والخدمة والتواريخ الأساسية المرتبطة بهذا الفريق.</p>
+                    </div>
+                </div>
+                <div class="form-grid member-editor__grid">
+                    <label>
+                        <span>اسم الفريق</span>
+                        <input type="text" name="name" value="{{ edit_team.name }}" required>
+                    </label>
+
+                    <label>
+                        <span>الخدمة</span>
+                        <select name="service_type">
+                            <option value="">بدون خدمة</option>
+                            {% for service in services %}
+                            <option value="{{ service.key }}" {% if edit_team.service_type == service.key %}selected{% endif %}>{{ service.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>تاريخ الإنشاء</span>
+                        <div class="input-with-action">
+                            <input type="date" name="created_at" value="{{ edit_team.created_at }}" required>
+                            <button type="button" class="button-secondary button-secondary--compact" data-fill-today="[name='created_at']">اليوم</button>
+                        </div>
+                    </label>
+
+                    <label>
+                        <span>تاريخ الانتهاء</span>
+                        <div class="input-with-action">
+                            <input type="date" name="ends_at" value="{{ edit_team.ends_at }}" required>
+                            <button type="button" class="button-secondary button-secondary--compact" data-fill-today="[name='ends_at']">اليوم</button>
+                        </div>
+                    </label>
+
+                    <label>
+                        <span>تكلفة الفريق</span>
+                        <input type="number" step="0.01" name="team_cost" value="{{ edit_team.team_cost }}" readonly>
+                        <small class="form-helper-text">تم قفل تعديل تكلفة الفريق من شاشة التعديل العادية حتى تبقى الحركة المالية الفعلية متطابقة مع السجل.</small>
+                    </label>
+
+                    <label>
+                        <span>المورد</span>
+                        <select name="supplier_id">
+                            <option value="">بدون تحديد</option>
+                            {% if edit_team.supplier_id and not (supplier_options | selectattr('id', 'equalto', edit_team.supplier_id) | list) %}
+                            <option value="{{ edit_team.supplier_id }}" selected>{{ edit_team.supplier_name }} (مؤرشف)</option>
+                            {% endif %}
+                            {% for supplier in supplier_options %}
+                            <option value="{{ supplier.id }}" {% if edit_team.supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}{% if supplier.contact_summary and supplier.contact_summary != '-' %} • {{ supplier.contact_summary }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>أو أضف موردًا جديدًا</span>
+                        <input type="text" name="supplier_name" placeholder="اسم المورد الجديد">
+                    </label>
+
+                    <label class="member-editor__span-full">
+                        <span>ملاحظات</span>
+                        <textarea name="notes" rows="4">{{ edit_team.notes }}</textarea>
+                    </label>
+                </div>
+            </article>
+
+                <div class="form-actions member-editor__form-actions">
+                    <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>عودة</a>
+                    {% if can_teams_edit %}
+                    <button type="submit">حفظ التغييرات</button>
+                    {% endif %}
+                </div>
+                </fieldset>
+            </form>
+
+        <aside class="member-editor__side">
+            <article class="surface-card member-editor__summary">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">ملخص الفريق</h3>
+                        <p class="surface-card__subtitle">ملخص سريع للفريق الحالي قبل حفظ التغييرات الجديدة.</p>
+                    </div>
+                </div>
+                <div class="entity-summary">
+                    <div>
+                        <span>الفريق المحدد</span>
+                        <strong>#{{ edit_team.id }} • {{ edit_team.name }}</strong>
+                    </div>
+                    <div>
+                        <span>الخدمة الحالية</span>
+                        <strong>{{ edit_team.service_label }}</strong>
+                    </div>
+                    <div>
+                        <span>الانتهاء الحالي</span>
+                        <strong>{{ edit_team.ends_at|date_only }}</strong>
+                    </div>
+                </div>
+                <div class="details-grid details-grid--cards member-editor__details">
+                    <div><span>عدد الأعضاء</span><strong>{{ edit_team.members_count|default(0, true) }}</strong></div>
+                    <div><span>تكلفة الفريق</span><strong>{{ edit_team.team_cost|money }}</strong></div>
+                    <div><span>المورد</span><strong>{{ edit_team.supplier_name or 'غير محدد' }}</strong></div>
+                    <div><span>تاريخ الإنشاء</span><strong>{{ edit_team.created_at|date_only }}</strong></div>
+                    <div><span>الحالة</span><strong>{{ edit_team.status_label }}</strong></div>
+                </div>
+            </article>
+
+            
+        </aside>
+    </div>
+</section>
+
+{% elif selected_team %}
+<section class="member-editor" id="selected-team-card">
+    {% set selected_team_total_profit = selected_team.total_profit if selected_team.total_profit is defined else selected_team.members|sum(attribute='estimated_profit') %}
+    <div class="member-editor__layout">
+        <div class="member-editor__main">
+            <article class="surface-card member-editor__section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات الفريق</h3>
+                        <p class="surface-card__subtitle">تفاصيل الفريق الأساسية وأرقام الأعضاء المرتبطة به.</p>
+                    </div>
+                </div>
+
+                <div class="details-grid details-grid--cards member-editor__details member-editor__details--full">
+                    <div><span>اسم الفريق</span><strong>{{ selected_team.name }}</strong></div>
+                    <div><span>الخدمة</span><strong>{{ selected_team.service_label }}</strong></div>
+                    <div><span>المورد</span><strong>{{ selected_team.supplier.name if selected_team.supplier else 'غير محدد' }}</strong></div>
+                    <div><span>الحالة</span><strong>{{ selected_team.status_label }}</strong></div>
+                    <div><span>تكلفة الفريق</span><strong>{{ selected_team.team_cost|money }}</strong></div>
+                    <div><span>ربح الفريق</span><strong>{{ selected_team_total_profit|default(0, true)|money }}</strong></div>
+                    <div><span>تاريخ الإنشاء</span><strong>{{ selected_team.created_at|date_only }}</strong></div>
+                    <div><span>تاريخ الانتهاء</span><strong>{{ selected_team.ends_at|date_only }}</strong></div>
+                    <div><span>الأعضاء النشطون</span><strong>{{ selected_team.active_members }}</strong></div>
+                    <div><span>الأعضاء المنتهون</span><strong>{{ selected_team.expired_members }}</strong></div>
+                </div>
+            </article>
+
+            <article class="surface-card" id="team-members-card">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">أعضاء الفريق</h3>
+                        <p class="surface-card__subtitle">عرض موجز لأعضاء الفريق المرتبطين به حاليًا.</p>
+                    </div>
+                    <span class="surface-card__link">الأعضاء: {{ selected_team.members_count|default(selected_team.members|length, true) }}</span>
+                </div>
+
+                {% if selected_team.members %}
+                <div class="compact-chip-grid">
+                    {% for member in selected_team.members %}
+                    <a class="compact-chip" href="/members?selected_member_id={{ member.id }}&return_to={{ (team_base_url ~ '#team-members-card')|urlencode }}#selected-member-card" aria-label="عرض تفاصيل {{ member.name }}">
+                        <strong>{{ member.name }}</strong>
+                        <span>{{ member.email }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="members-list__empty">
+                    <span class="members-list__empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <strong>لا يوجد أعضاء مرتبطون بهذا الفريق</strong>
+                    <span>سيظهر أعضاء الفريق هنا عند ربطهم بهذا الفريق.</span>
+                </div>
+                {% endif %}
+            </article>
+        </div>
+
+        <aside class="member-editor__side">
+            <article class="surface-card member-editor__summary">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">ملخص الفريق</h3>
+                        <p class="surface-card__subtitle">نظرة سريعة على حالة الفريق وتواريخه قبل تنفيذ أي إجراء.</p>
+                    </div>
+                </div>
+                <div class="entity-summary">
+                    <div>
+                        <span>الفريق المحدد</span>
+                        <strong>#{{ selected_team.id }} • {{ selected_team.name }}</strong>
+                    </div>
+                    <div>
+                        <span>الخدمة</span>
+                        <strong>{{ selected_team.service_label }}</strong>
+                    </div>
+                    <div>
+                        <span>تاريخ الانتهاء</span>
+                        <strong>{{ selected_team.ends_at|date_only }}</strong>
+                    </div>
+                </div>
+                <div class="member-editor__hero-actions member-editor__hero-actions--stack">
+                    {% if can_teams_edit %}
+                    <a href="/teams/{{ selected_team.id }}/edit{{ teams_query }}" class="button-add-primary">فتح التعديل</a>
+                    {% endif %}
+                    {% if can_teams_renew %}
+                    <a href="/teams/{{ selected_team.id }}/renew{{ teams_query }}" class="button-secondary">فتح التجديد</a>
+                    {% endif %}
+                </div>
+            </article>
+        </aside>
+    </div>
+</section>
+
+{% elif not add_team_page %}
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="teams-list-card">
+            <div class="surface-card__head surface-card__head--sticky">
+                <div>
+                    <h3 class="surface-card__title">قائمة الفرق</h3>
+                    <p class="surface-card__subtitle">نتائج قابلة للعرض والتعديل والتجديد السريع والوصول المباشر إلى الفريق المناسب.</p>
+                </div>
+                <span class="surface-card__link">النتائج: {{ teams_total }}</span>
+            </div>
+
+            {% if teams %}
+            <div class="members-list teams-list">
+                {% for team in teams %}
+                <article class="member-card team-card">
+                    <div class="member-card__identity">
+                        <div class="member-card__identity-copy">
+                            <div class="member-card__title-row">
+                                <details class="actions-menu member-card__menu" style="z-index: 20;">
+                                    <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                                    <div class="actions-menu__panel">
+                                        <a class="button-secondary" href="/teams/{{ team.id }}{{ teams_query }}">عرض</a>
+                                        {% if can_teams_edit %}
+                                        <a class="button-secondary" href="/teams/{{ team.id }}/edit{{ teams_query }}">تعديل</a>
+                                        {% endif %}
+                                        {% if can_teams_renew %}
+                                        <a class="button-secondary" href="/teams/{{ team.id }}/renew{{ teams_query }}">تجديد</a>
+                                        {% endif %}
+                                        {% if can_teams_delete %}
+                                        <form method="post" action="/teams/{{ team.id }}/delete" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف الفريق" data-confirm-text="سيُنقل الفريق وأعضاؤه إلى سلة المحذوفات ويمكن استعادته لاحقًا، لكن هذا قد يوقف المتابعة الطبيعية للأعضاء المرتبطين به. احذف فقط إذا كان الفريق غير مطلوب فعليًا. هل تريد المتابعة؟" data-loading-text="جارِ حذف الفريق...">
+                                            <input type="hidden" name="return_to" value="/teams{{ teams_query }}#teams-list-card">
+                                            <button type="submit" class="button-danger">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                                <strong class="member-card__name" title="{{ team.name }}">{{ team.name }}</strong>
+                                <span class="member-card__id">#{{ team.id }}</span>
+                            </div>
+                            <span class="member-card__email" title="{{ team.notes or 'بدون ملاحظات' }}">{{ team.notes or 'بدون ملاحظات' }}</span>
+                            <div class="member-card__meta-pills">
+                                <span class="member-card__pill member-card__pill--money">{{ team.team_cost|money }}</span>
+                                <span class="member-card__pill">{{ team.service_label }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">الأعضاء والتاريخ</span>
+                        <strong class="member-card__section-value">{{ team.members_count }} عضو</strong>
+                        <span class="member-card__section-meta">تاريخ الإنشاء: {{ team.created_at|date_only }}</span>
+                        <span class="member-card__section-note">نشطون: {{ team.active_members }} • منتهون: {{ team.expired_members }}</span>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">الخدمة والتكلفة</span>
+                        <strong class="member-card__section-value" title="{{ team.service_label }}">{{ team.service_label }}</strong>
+                        <span class="member-card__section-meta">تكلفة الفريق: {{ team.team_cost|money }}</span>
+                        <span class="member-card__section-note">المورد: {{ team.supplier_name or 'غير محدد' }}</span>
+                    </div>
+
+                    <div class="member-card__section member-card__section--status">
+                        <span class="member-card__section-label">الحالة والانتهاء</span>
+                        <span class="pill pill--{{ team.status_class }}">{{ team.status_label }}</span>
+                        <span class="member-card__section-meta">{{ team.ends_at|date_only }}</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="members-list__empty">
+                <span class="members-list__empty-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h8"/></svg>
+                </span>
+                <strong>لا توجد فرق مطابقة</strong>
+                <span>جرّب تعديل الخدمة أو الحالة أو نص البحث للوصول إلى النتائج المناسبة.</span>
+            </div>
+            {% endif %}
+
+            <div class="pagination mt-6">
+                <span>الصفحة {{ teams_page }} من {{ teams_pages }}</span>
+                <div class="page-links">
+                    {% for page_no in teams_links %}
+                    <a class="page-link {% if page_no == teams_page %}active{% endif %}" href="/teams?page={{ page_no }}&service_key={{ selected_team_service }}&status={{ selected_team_status }}&search_text={{ selected_team_search_text }}&sort_by={{ selected_sort_by }}#teams-list-card" data-preserve-scroll data-live-page>{{ page_no }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+{% endif %}
+</div>
+
+<script>
+(() => {
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    const forms = document.querySelectorAll('.member-add-form');
+    const currentBalance = Number({{ current_balance|tojson if current_balance is defined else 0 }});
+
+    if (!forms.length) return;
+
+    const formatMoney = (value) => {
+        let amount = Number(value || 0);
+        if (!Number.isFinite(amount)) amount = 0;
+        return amount.toLocaleString('ar-EG') + ' ' + (document.documentElement.getAttribute('data-currency') || 'YER');
+    };
+
+    const formatDate = (date) => {
+        if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    forms.forEach((form) => {
+        const createdInput = form.querySelector('[data-team-created-at]');
+        const durationSelect = form.querySelector('[data-team-duration]');
+        const endsInput = form.querySelector('[data-team-ends-at]');
+        const costInput = form.querySelector('[data-team-cost]');
+        const enteredNode = form.querySelector('[data-team-balance-entered]');
+        const resultNode = form.querySelector('[data-team-balance-result]');
+        const supplierSelect = form.querySelector('[data-team-supplier-select]');
+        const supplierNewField = form.querySelector('[data-team-supplier-new-field]');
+        const supplierNameInput = form.querySelector('[data-team-supplier-name]');
+        if (!createdInput || !durationSelect || !endsInput) return;
+
+        const syncSupplierField = () => {
+            const showNewSupplierField = supplierSelect && supplierSelect.value === '__new__';
+            if (supplierNewField) {
+                supplierNewField.hidden = !showNewSupplierField;
+                supplierNewField.style.display = showNewSupplierField ? '' : 'none';
+            }
+            if (supplierNameInput) {
+                supplierNameInput.required = !!showNewSupplierField;
+                if (!showNewSupplierField) {
+                    supplierNameInput.value = '';
+                    supplierNameInput.setCustomValidity('');
+                }
+            }
+        };
+
+        const syncEndsAt = () => {
+            const createdValue = createdInput.value;
+            const durationValue = parseInt(durationSelect.value || '0', 10);
+            if (!createdValue || !durationValue || Number.isNaN(durationValue)) return;
+            const createdDate = new Date(createdValue + 'T00:00:00');
+            if (Number.isNaN(createdDate.getTime())) return;
+            const offsetDays = Math.max(durationValue, 1) - 1;
+            const endDate = new Date(createdDate.getTime() + (offsetDays * MS_PER_DAY));
+            endsInput.value = formatDate(endDate);
+        };
+
+        createdInput.addEventListener('change', syncEndsAt);
+        durationSelect.addEventListener('change', syncEndsAt);
+        const syncBalancePreview = () => {
+            if (!costInput || !enteredNode || !resultNode) return;
+            let costValue = Number(costInput.value || 0);
+            if (!Number.isFinite(costValue) || costValue < 0) costValue = 0;
+            enteredNode.textContent = formatMoney(costValue);
+            resultNode.textContent = formatMoney(currentBalance - costValue);
+        };
+        if (costInput) {
+            costInput.addEventListener('input', syncBalancePreview);
+            costInput.addEventListener('change', syncBalancePreview);
+        }
+        if (supplierSelect) {
+            supplierSelect.addEventListener('change', syncSupplierField);
+        }
+        form.querySelectorAll('[data-fill-today]').forEach((button) => {
+            button.addEventListener('click', () => {
+                window.requestAnimationFrame(syncEndsAt);
+            });
+        });
+        syncSupplierField();
+        syncBalancePreview();
+        syncEndsAt();
+    });
+})();
+</script>
+{% endblock %}

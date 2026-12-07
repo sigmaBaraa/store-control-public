@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="members-page notifications-page">
+{% set can_data_export = has_permission('data_export') %}
+{% set active_filters_count = [selected_notification_kind, selected_notification_query] | select | list | length %}
+
+<section class="workspace-header workspace-header--members">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">مركز الإشعارات</span>
+        <h2 class="workspace-header__title">الإشعارات</h2>
+    </div>
+    <div class="workspace-header__actions">
+        <form method="post" action="/notifications/mark-all-read" class="inline-form">
+            <input type="hidden" name="kind" value="{{ selected_notification_kind }}">
+            <input type="hidden" name="q" value="{{ selected_notification_query }}">
+            <button type="submit" class="button-secondary">تحديد الظاهر كمقروء</button>
+        </form>
+        <form method="post" action="/notifications/cleanup" class="inline-form">
+            <input type="hidden" name="kind" value="{{ selected_notification_kind }}">
+            <input type="hidden" name="q" value="{{ selected_notification_query }}">
+            <button type="submit" class="button-secondary">تنظيف الإشعارات القديمة</button>
+        </form>
+        {% if can_data_export %}
+        <a href="/notifications/export.xlsx?kind={{ selected_notification_kind }}&q={{ selected_notification_query }}" class="button-secondary members-export-trigger">تصدير إكسل</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي الإشعارات</span>
+        <strong>{{ notifications_total }}</strong>
+        <small>الإشعارات المطابقة للفلاتر الحالية.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>غير المقروءة</span>
+        <strong>{{ notifications_unread }}</strong>
+        <small>إشعارات جديدة ما زالت بحاجة إلى مراجعة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>نوع العرض</span>
+        <strong>{% if selected_notification_kind %}مخصص{% else %}كل الأنواع{% endif %}</strong>
+        <small>{% if selected_notification_query %}بحث نصي مفعل{% else %}بدون بحث نصي حاليًا{% endif %}</small>
+    </article>
+</section>
+
+<section class="surface-card members-inline-filters" aria-label="البحث وفلترة الإشعارات">
+    <form method="get" action="/notifications" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="text" name="q" value="{{ selected_notification_query }}" placeholder="عنوان الإشعار أو نص الرسالة">
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>النوع</span>
+            <select name="kind">
+                {% for value, label in notification_kind_options %}
+                <option value="{{ value }}" {% if selected_notification_kind == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+{% if active_filters_count %}
+<div class="members-filter-bar" aria-label="الفلاتر النشطة">
+    <div class="members-filter-chips">
+        {% if selected_notification_kind %}
+        <a class="members-filter-chip" href="/notifications?q={{ selected_notification_query }}" data-preserve-scroll data-live-page>
+            <span>النوع:
+                {% for value, label in notification_kind_options if value == selected_notification_kind %}{{ label }}{% endfor %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_notification_query %}
+        <a class="members-filter-chip" href="/notifications?kind={{ selected_notification_kind }}" data-preserve-scroll data-live-page>
+            <span>البحث: {{ selected_notification_query }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<section class="notifications-grid">
+    {% for item in notifications %}
+    <article class="notification-card notification-card--{{ item.tone }}" data-search-row data-search-text="{{ item.title }} {{ item.summary }} {{ item.details }} {{ item.kind_label }}">
+        <div class="notification-card__head">
+            <div class="notification-card__meta">
+                <span class="pill pill--{{ 'active' if item.is_read else 'warning' }}">{{ item.status_label }}</span>
+                <span class="pill pill--{{ 'warning' if item.kind == 'expiry' else 'active' if item.kind == 'finance' else 'unknown' }}">{{ item.kind_label }}</span>
+            </div>
+            <time>{{ item.created_at_label }}</time>
+        </div>
+        <div class="notification-card__body">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.summary }}</p>
+        </div>
+        <div class="notification-card__actions">
+            {% if item.href and path_is_accessible(item.href) %}
+            <a href="{{ item.href }}" class="button-secondary">فتح المرتبط</a>
+            {% endif %}
+            <button type="button" class="button-secondary" data-open-dialog="notification-detail-{{ loop.index }}">عرض التفاصيل</button>
+        </div>
+    </article>
+
+    <dialog class="app-dialog app-dialog--confirm" id="notification-detail-{{ loop.index }}">
+        <article class="surface-card surface-card--modal surface-card--confirm">
+            <div class="surface-card__head">
+                <div>
+                    <h3 class="surface-card__title">{{ item.title }}</h3>
+                    <p class="surface-card__subtitle">{{ item.kind_label }} • {{ item.created_at_label }}</p>
+                </div>
+                <button type="button" class="surface-card__link surface-card__link--button" data-close-dialog>إغلاق</button>
+            </div>
+            <div class="notification-details">
+                <strong>الملخص</strong>
+                <p>{{ item.summary }}</p>
+                <strong>التفاصيل</strong>
+                <p>{{ item.details }}</p>
+            </div>
+            <div class="form-actions form-actions--modal">
+                {% if item.href and path_is_accessible(item.href) %}
+                <a href="{{ item.href }}" class="button-secondary">فتح الصفحة المرتبطة</a>
+                {% endif %}
+            </div>
+        </article>
+    </dialog>
+    {% else %}
+    <article class="surface-card surface-card--empty compact-empty-state">
+        <div class="surface-card__head">
+            <div>
+                <h3 class="surface-card__title">لا توجد إشعارات مطابقة</h3>
+                <p class="surface-card__subtitle">جرّب تغيير النوع أو إزالة البحث النصي لعرض إشعارات أكثر.</p>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+</div>
+{% endblock %}

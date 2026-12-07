@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="members-page activity-page">
+    {% set can_data_export = has_permission('data_export') %}
+    {% set active_filters_count = [selected_action, selected_user_filter, selected_source_filter] | select | list | length %}
+
+    <section class="workspace-header workspace-header--members">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">سجل النشاط</span>
+            <h2 class="workspace-header__title">النشاط</h2>
+        </div>
+        <div class="workspace-header__actions">
+            {% if can_data_export %}
+            <a href="/activity/export.xlsx?action_filter={{ selected_action }}&user_filter={{ selected_user_filter }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}"
+                class="button-secondary members-export-trigger">تصدير إكسل</a>
+            {% endif %}
+            <form method="get" action="/activity" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+                <input type="hidden" name="page" value="1">
+                <input type="hidden" name="action_filter" value="{{ selected_action }}">
+                <input type="hidden" name="user_filter" value="{{ selected_user_filter }}">
+                <input type="hidden" name="source_filter" value="{{ selected_source_filter }}">
+                <label class="members-sort-trigger">
+                    <span>ترتيب</span>
+                    <select name="sort_by" onchange="this.form.requestSubmit()">
+                        {% for option in sort_options %}
+                        <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+        </div>
+    </section>
+
+    <section class="surface-card platform-filter-shell activity-page__filter-shell" aria-label="فلترة سجل النشاط">
+        <form method="get" action="/activity#activity-list-card" class="platform-filter-bar activity-page__filter-bar" data-preserve-scroll data-live-page-submit="1">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+
+            <label class="field">
+                <span>نوع العملية</span>
+                <select class="input" name="action_filter">
+                    <option value="">كل العمليات</option>
+                    {% for action in action_options %}
+                    <option value="{{ action.value }}" {% if selected_action == action.value %}selected{% endif %}>{{ action.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>المستخدم</span>
+                <select class="input" name="user_filter">
+                    <option value="">كل المستخدمين</option>
+                    {% for user_id in user_options %}
+                    <option value="{{ user_id }}" {% if selected_user_filter == user_id %}selected{% endif %}>{{ user_id }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>المصدر</span>
+                <select class="input" name="source_filter">
+                    <option value="">كل المصادر</option>
+                    {% for source in source_options %}
+                    <option value="{{ source.value }}" {% if selected_source_filter == source.value %}selected{% endif %}>{{ source.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <div class="platform-filter-actions">
+                <button type="submit" class="button-add-primary">تطبيق</button>
+            </div>
+        </form>
+    </section>
+
+    {% if active_filters_count %}
+    <div class="members-filter-bar" aria-label="الفلاتر النشطة">
+        <div class="members-filter-chips">
+            {% if selected_action %}
+            <a class="members-filter-chip" href="/activity?user_filter={{ selected_user_filter }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}#activity-list-card" data-preserve-scroll data-live-page>
+                <span>العملية: {{ selected_action_label or selected_action }}</span>
+                <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+            </a>
+            {% endif %}
+            {% if selected_user_filter %}
+            <a class="members-filter-chip" href="/activity?action_filter={{ selected_action }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}#activity-list-card" data-preserve-scroll data-live-page>
+                <span>المستخدم: {{ selected_user_filter }}</span>
+                <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+            </a>
+            {% endif %}
+            {% if selected_source_filter %}
+            <a class="members-filter-chip" href="/activity?action_filter={{ selected_action }}&user_filter={{ selected_user_filter }}&sort_by={{ selected_sort_by }}#activity-list-card" data-preserve-scroll data-live-page>
+                <span>المصدر: {{ selected_source_filter_label or selected_source_filter }}</span>
+                <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <section class="surface-card platform-card activity-page__results-card" id="activity-list-card">
+        <div class="platform-results-strip">
+            <p>يعرض السجل نتائج مفصلة وقابلة للتوسعة بنفس نمط صفحة تدقيق المنصة.</p>
+            <div class="platform-chip-row">
+                <span class="platform-chip">إجمالي السجلات: {{ activity_total }}</span>
+                <span class="platform-chip">الصفحة: {{ activity_page }} / {{ activity_pages }}</span>
+                {% if not active_filters_count %}<span class="platform-chip">كل الفلاتر</span>{% endif %}
+            </div>
+        </div>
+
+        <div class="platform-card-list activity-page__card-list">
+            {% for item in logs %}
+            <details class="platform-row-card activity-page__row-card">
+                <summary>
+                    <div class="platform-row-card__head activity-page__row-head">
+                        <div class="platform-row-card__title activity-page__row-title">
+                            <strong>{{ item.action_label }}</strong>
+                        </div>
+                        <div class="platform-row-card__stats activity-page__row-stats">
+                            {% if item.source_context_label and item.source_context_label != "-" %}
+                            <span class="platform-stat-pill">المصدر: {{ item.source_context_label }}</span>
+                            {% endif %}
+                            {% if item.user_name and item.user_name != "-" %}
+                            <span class="platform-stat-pill">المستخدم: {{ item.user_name }}</span>
+                            {% endif %}
+                            {% if item.created_at_label and item.created_at_label != "-" %}
+                            <span class="platform-stat-pill">الوقت: {{ item.created_at_label }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="platform-row-card__actions activity-page__row-actions">
+                            <span class="platform-badge-soft platform-badge-soft--neutral">سجل</span>
+                            <span class="platform-expand-toggle" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="platform-row-card__body activity-page__row-body">
+                    <div class="platform-row-card__body-grid activity-page__row-body-grid">
+                        {% if item.details_text and item.details_text != "-" %}
+                        <section class="platform-row-card__block activity-page__row-block">
+                            <h4>التفاصيل</h4>
+                            <small>{{ item.details_text }}</small>
+                        </section>
+                        {% endif %}
+                        <section class="platform-row-card__block activity-page__row-block">
+                            <h4>مرجع العملية</h4>
+                            <div class="activity-page__inline-facts">
+                                <small>العنوان: {{ item.action_label }}</small>
+                                <small>مفتاح الإجراء: {{ item.action_key }}</small>
+                                <small>الكيان: {{ item.entity_type or "-" }}{% if item.entity_id and item.entity_id != "-" %} #{{ item.entity_id }}{% endif %}</small>
+                            </div>
+                        </section>
+                        <section class="platform-row-card__block activity-page__row-block">
+                            <h4>الفاعل والوقت</h4>
+                            <div class="activity-page__inline-facts">
+                                {% if item.user_name and item.user_name != "-" %}
+                                <small>المنفذ: {{ item.user_name }}</small>
+                                {% endif %}
+                                {% if item.source_context_label and item.source_context_label != "-" %}
+                                <small>المصدر: {{ item.source_context_label }}</small>
+                                {% endif %}
+                                {% if item.user_id and item.user_id != "-" %}
+                                <small>المعرف: {{ item.user_id }}</small>
+                                {% endif %}
+                                {% if item.created_at_label and item.created_at_label != "-" %}
+                                <small>الوقت: {{ item.created_at_label }}</small>
+                                {% endif %}
+                            </div>
+                        </section>
+                    </div>
+                    {% if item.change_items %}
+                    <div class="activity-page__change-grid">
+                        {% for change in item.change_items %}
+                        <div class="activity-page__change-card">
+                            <span class="activity-page__change-title">{{ change.field_label }}</span>
+                            <div class="activity-page__change-values">
+                                <small>القديمة: {{ change.old_value }}</small>
+                                <small>الجديدة: {{ change.new_value }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if item.metadata_items %}
+                    <div class="activity-page__meta-grid details-grid">
+                        {% for meta in item.metadata_items %}
+                        <div>
+                            <span>{{ meta.label }}</span>
+                            <strong>{{ meta.value }}</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </details>
+            {% else %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body">
+                    <strong>لا توجد نشاطات مطابقة.</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="platform-pagination">
+            <div>إجمالي السجلات: {{ activity_total }}</div>
+            <div class="platform-actions-inline">
+                {% if activity_page > 1 %}
+                <a class="button-secondary" href="/activity?page={{ activity_page - 1 }}&action_filter={{ selected_action }}&user_filter={{ selected_user_filter }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}" data-live-page>السابق</a>
+                {% endif %}
+                <span>صفحة {{ activity_page }} من {{ activity_pages }}</span>
+                {% if activity_page < activity_pages %}
+                <a class="button-secondary" href="/activity?page={{ activity_page + 1 }}&action_filter={{ selected_action }}&user_filter={{ selected_user_filter }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}" data-live-page>التالي</a>
+                {% endif %}
+                {% for page_no in activity_links %}
+                <a class="activity-page__page-chip {% if page_no == activity_page %}is-active{% endif %}"
+                    href="/activity?page={{ page_no }}&action_filter={{ selected_action }}&user_filter={{ selected_user_filter }}&source_filter={{ selected_source_filter }}&sort_by={{ selected_sort_by }}"
+                    data-live-page>{{ page_no }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

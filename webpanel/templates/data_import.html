@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section-shell" id="historical-import">
+    <div class="section-header">
+        <div>
+            <span class="section-eyebrow">استيراد</span>
+            <h2>إدخال بيانات المتجر السابقة</h2>
+            <p>ارفع ملف Excel أو CSV، ثم راجع ربط الأعمدة والمعاينة قبل إنشاء أي سجلات داخل النظام.</p>
+        </div>
+        <a href="/members#members-list-card" class="button-secondary">العودة إلى المبيعات</a>
+    </div>
+
+    <article class="surface-card">
+        <div class="surface-card__header">
+            <div>
+                <span>الملف</span>
+                <strong>رفع ملف البيانات</strong>
+            </div>
+        </div>
+        <form method="post" action="/data-import/upload" enctype="multipart/form-data" class="form-grid" data-loading-text="جارِ قراءة الملف...">
+            <label class="data-import-file-picker">
+                <span>ملف Excel أو CSV</span>
+                <span class="data-import-file-picker__control">
+                    <span class="button-secondary data-import-file-picker__button" aria-hidden="true">اختيار ملف</span>
+                    <span class="data-import-file-picker__name" data-import-file-name>لم يتم اختيار ملف</span>
+                    <input class="data-import-file-picker__input" type="file" name="import_file" accept=".xlsx,.xls,.csv" required data-import-file-input>
+                </span>
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="button-add-primary">قراءة الملف</button>
+            </div>
+        </form>
+    </article>
+
+    {% if import_payload %}
+    <form method="post" action="/data-import/preview" class="data-import-workspace" data-loading-text="جارِ تحديث المعاينة...">
+        <input type="hidden" name="import_token" value="{{ import_token }}">
+
+        <article class="surface-card">
+            <div class="surface-card__header">
+                <div>
+                    <span>ربط الأعمدة</span>
+                    <strong>{{ import_payload.filename }}</strong>
+                </div>
+                <span class="surface-card__link">{{ import_payload.rows|length }} صف</span>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>حقل النظام</th>
+                            <th>العمود في الملف</th>
+                            <th>الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for field in import_fields %}
+                        {% set field_key = field["key"] %}
+                        <tr>
+                            <td>
+                                <strong>{{ field["label"] }}</strong>
+                            </td>
+                            <td>
+                                {% if field_key == "notes" %}
+                                <select name="field__notes" multiple size="5">
+                                    {% for column in import_columns %}
+                                    <option value="{{ column }}" {% if column in (import_mapping.get("notes") or []) %}selected{% endif %}>{{ column }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="field-help">يمكن اختيار أكثر من عمود، وسيتم جمعها داخل الملاحظات.</small>
+                                {% else %}
+                                <select name="field__{{ field_key }}">
+                                    <option value="">غير مربوط</option>
+                                    {% for column in import_columns %}
+                                    <option value="{{ column }}" {% if import_mapping.get(field_key) == column %}selected{% endif %}>{{ column }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if field["required"] %}
+                                <span class="pill pill--warning">مطلوب</span>
+                                {% else %}
+                                <span class="pill">اختياري</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="surface-card">
+            <div class="surface-card__header">
+                <div>
+                    <span>خيارات الإدخال</span>
+                    <strong>لا يتم إرسال بريد أو توليد ملفات فواتير تلقائيًا</strong>
+                </div>
+            </div>
+            <div class="data-import-options">
+                <label><input type="checkbox" name="create_missing_services" value="1" {% if import_options.get("create_missing_services") %}checked{% endif %}> إنشاء الخدمات غير الموجودة</label>
+                <label><input type="checkbox" name="create_missing_payment_methods" value="1" {% if import_options.get("create_missing_payment_methods") %}checked{% endif %}> إنشاء طرق الدفع غير الموجودة</label>
+                <label><input type="checkbox" name="create_missing_contact_methods" value="1" {% if import_options.get("create_missing_contact_methods") %}checked{% endif %}> إنشاء طرق التواصل غير الموجودة</label>
+                <label><input type="checkbox" name="create_missing_suppliers" value="1" {% if import_options.get("create_missing_suppliers") %}checked{% endif %}> إنشاء الموردين غير الموجودين</label>
+                <label><input type="checkbox" name="create_missing_teams" value="1" {% if import_options.get("create_missing_teams") %}checked{% endif %}> إنشاء الفرق التاريخية غير الموجودة</label>
+                <label><input type="checkbox" name="skip_duplicates" value="1" {% if import_options.get("skip_duplicates") %}checked{% endif %}> تخطي السجلات المكررة</label>
+                <label><input type="checkbox" name="create_historical_invoice_records" value="1" {% if import_options.get("create_historical_invoice_records") %}checked{% endif %}> حفظ أرقام الفواتير كفواتير تاريخية بدون ملف</label>
+                <label><input type="checkbox" name="record_finance_entries" value="1" {% if import_options.get("record_finance_entries") %}checked{% endif %}> إضافة المبالغ المدفوعة إلى السجل المالي</label>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="button-secondary">تحديث المعاينة</button>
+                <button type="submit" formaction="/data-import/confirm" class="button-add-primary" {% if import_validation and import_validation.has_blocking_errors %}disabled title="لا يمكن التأكيد قبل معالجة أخطاء الفحص"{% endif %}>تأكيد الاستيراد</button>
+            </div>
+            {% if import_validation and import_validation.has_blocking_errors %}
+            <small class="field-help data-import-confirm-help">لا يمكن تأكيد الاستيراد قبل معالجة الأخطاء الظاهرة في نتيجة الفحص.</small>
+            {% endif %}
+        </article>
+    </form>
+    {% endif %}
+
+    {% if import_validation %}
+    {% set summary = import_validation.summary %}
+    <section class="overview-grid data-import-summary">
+        <article class="overview-card">
+            <span>إجمالي الصفوف</span>
+            <strong>{{ summary.total }}</strong>
+        </article>
+        <article class="overview-card">
+            <span>جاهزة</span>
+            <strong>{{ summary.ready }}</strong>
+        </article>
+        <article class="overview-card">
+            <span>تحذيرات</span>
+            <strong>{{ summary.warnings }}</strong>
+        </article>
+        <article class="overview-card">
+            <span>أخطاء</span>
+            <strong>{{ summary.errors }}</strong>
+        </article>
+        <article class="overview-card">
+            <span>مكررة/متخطاة</span>
+            <strong>{{ summary.skipped }}</strong>
+        </article>
+    </section>
+
+    {% if import_validation.messages %}
+    <article class="surface-card">
+        <div class="surface-card__header">
+            <div>
+                <span>نتيجة الفحص</span>
+                <strong>الأخطاء والتحذيرات</strong>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>الصف</th>
+                        <th>النوع</th>
+                        <th>الرسالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for message in import_validation.messages %}
+                    <tr>
+                        <td>{{ message.row }}</td>
+                        <td>
+                            {% if message.type == "error" %}
+                            <span class="pill pill--danger">خطأ</span>
+                            {% else %}
+                            <span class="pill pill--warning">تحذير</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ message.text }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+    {% endif %}
+
+    <article class="surface-card">
+        <div class="surface-card__header">
+            <div>
+                <span>المعاينة</span>
+                <strong>أول 50 صفًا بعد الربط</strong>
+            </div>
+        </div>
+        <div class="data-import-preview-list">
+            {% for row in import_validation.preview_rows %}
+            <article class="data-import-preview-row">
+                <div class="data-import-preview-row__head">
+                    <span class="data-import-preview-row__number">الصف {{ row.row }}</span>
+                    {% if row.status == "error" %}
+                    <span class="pill pill--danger">خطأ</span>
+                    {% elif row.status == "skipped" %}
+                    <span class="pill pill--warning">تخطي</span>
+                    {% else %}
+                    <span class="pill pill--active">جاهز</span>
+                    {% endif %}
+                </div>
+                <div class="data-import-preview-fields">
+                    <div class="data-import-preview-field">
+                        <span>العميل</span>
+                        <strong>{{ row.customer_name or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>البريد</span>
+                        <strong>{{ row.email or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>الخدمة</span>
+                        <strong>{{ row.service_label or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>الفريق</span>
+                        <strong>{% if row.team_id %}#{{ row.team_id }}{% else %}{{ row.team_name or "-" }}{% endif %}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>المورد</span>
+                        <strong>{{ row.supplier_name or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>المبلغ</span>
+                        <strong>{{ row.amount }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>التاريخ</span>
+                        <strong>{{ row.joined_at or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field">
+                        <span>الفاتورة</span>
+                        <strong>{{ row.invoice_number or "-" }}</strong>
+                    </div>
+                    <div class="data-import-preview-field data-import-preview-field--wide">
+                        <span>الملاحظات</span>
+                        <strong>{{ row.notes or "-" }}</strong>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </article>
+    {% endif %}
+
+    {% if import_result %}
+    {% set result_summary = import_result.summary %}
+    <article class="surface-card">
+        <div class="surface-card__header">
+            <div>
+                <span>اكتمل الاستيراد</span>
+                <strong>تم إنشاء {{ result_summary.created }} سجل تاريخي</strong>
+            </div>
+            <a href="/members#members-list-card" class="button-secondary">عرض المبيعات</a>
+        </div>
+        <div class="data-import-result">
+            <p>تم تخطي {{ result_summary.skipped }} سجل، وظهرت {{ result_summary.warnings }} تحذيرات أثناء المعالجة.</p>
+        </div>
+    </article>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    document.querySelectorAll('[data-import-file-input]').forEach(function (input) {
+        var control = input.closest('.data-import-file-picker__control');
+        var nameNode = control ? control.querySelector('[data-import-file-name]') : null;
+        if (!nameNode) return;
+        input.addEventListener('change', function () {
+            var file = input.files && input.files.length ? input.files[0] : null;
+            nameNode.textContent = file ? file.name : 'لم يتم اختيار ملف';
+        });
+    });
+})();
+</script>
+{% endblock %}

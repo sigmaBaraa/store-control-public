@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="members-page suppliers-page">
+{% set can_suppliers_add = has_permission('suppliers_add') %}
+{% set can_suppliers_edit = has_permission('suppliers_edit') %}
+{% set can_suppliers_delete = has_permission('suppliers_delete') %}
+
+<section class="workspace-header workspace-header--members">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">{% if edit_supplier or selected_supplier or add_supplier_page %}إدارة الموردين{% else %}الموردين{% endif %}</span>
+        <h2 class="workspace-header__title">{% if edit_supplier %}تعديل المورد{% elif selected_supplier %}تفاصيل المورد{% elif add_supplier_page %}إضافة مورد{% else %}الموردين{% endif %}</h2>
+        {% if edit_supplier %}
+        <p class="workspace-header__subtitle">حدّث بيانات المورد بدون المساس بأي ربط تاريخي مع الفرق أو المبيعات.</p>
+        {% elif selected_supplier %}
+        <p class="workspace-header__subtitle">عرض كامل للمورد ومصادر الشراء المرتبطة به من الفرق والاشتراكات الفردية.</p>
+        {% elif add_supplier_page %}
+        <p class="workspace-header__subtitle">أضف موردًا جديدًا لاستخدامه مباشرة في الفرق أو المبيعات بدون فريق.</p>
+        {% endif %}
+    </div>
+    <div class="workspace-header__actions">
+        {% if edit_supplier or selected_supplier or add_supplier_page %}
+        {% if detail_context_return_to %}
+        <a href="{{ detail_context_return_to }}" class="button-secondary" data-preserve-scroll>العودة للسياق السابق</a>
+        {% endif %}
+        <a href="/suppliers{{ suppliers_query }}#suppliers-list-card" class="button-secondary" data-preserve-scroll>العودة إلى الموردين</a>
+        {% if selected_supplier and can_suppliers_edit %}
+        <a href="/suppliers/{{ selected_supplier.id }}/edit{{ suppliers_query }}" class="button-add-primary">فتح التعديل</a>
+        {% endif %}
+        {% else %}
+        {% if can_suppliers_add %}
+        <a href="/suppliers/add{{ suppliers_query }}" class="button-add-primary">+ إضافة مورد</a>
+        {% endif %}
+        <form method="get" action="/suppliers" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="search_text" value="{{ selected_search_text }}">
+            <label class="members-sort-trigger">
+                <span>ترتيب</span>
+                <select name="sort_by" onchange="this.form.requestSubmit()">
+                    {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+{% if not edit_supplier and not selected_supplier and not add_supplier_page %}
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي الموردين</span>
+        <strong>{{ suppliers_total }}</strong>
+        <small>عدد الموردين النشطين الظاهرين في النظام.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>المبيعات المرتبطة</span>
+        <strong>{{ suppliers|sum(attribute='linked_sales_count') }}</strong>
+        <small>عدد الاشتراكات المرتبطة بموردي الصفحة الحالية.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الفرق المرتبطة</span>
+        <strong>{{ suppliers|sum(attribute='linked_teams_count') }}</strong>
+        <small>عدد الفرق التي لها مورد محدد.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي تكلفة الشراء</span>
+        <strong>{{ suppliers|sum(attribute='total_purchase_cost')|money }}</strong>
+        <small>تكلفة الفرق والمشتريات الفردية الظاهرة هنا.</small>
+    </article>
+</section>
+
+<section class="surface-card members-inline-filters" aria-label="البحث في الموردين">
+    <form method="get" action="/suppliers#suppliers-list-card" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="text" name="search_text" value="{{ selected_search_text }}" placeholder="اسم المورد أو رقم الهاتف أو وسيلة التواصل">
+        </label>
+
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="suppliers-list-card">
+            <div class="surface-card__head surface-card__head--sticky">
+                <div>
+                    <h3 class="surface-card__title">قائمة الموردين</h3>
+                    <p class="surface-card__subtitle">كل مورد هنا يمثل جهة شراء مستقلة يمكن ربطها بالفرق أو بالمبيعات بدون فريق.</p>
+                </div>
+                <span class="surface-card__link">النتائج: {{ suppliers_total }}</span>
+            </div>
+
+            {% if suppliers %}
+            <div class="members-list">
+                {% for supplier in suppliers %}
+                <article class="member-card">
+                    <div class="member-card__identity">
+                        <div class="member-card__identity-copy">
+                            <div class="member-card__title-row">
+                                <details class="actions-menu member-card__menu" style="z-index: 20;">
+                                    <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                                    <div class="actions-menu__panel">
+                                        <a class="button-secondary" href="/suppliers/{{ supplier.id }}{{ suppliers_query }}">عرض</a>
+                                        {% if can_suppliers_edit %}
+                                        <a class="button-secondary" href="/suppliers/{{ supplier.id }}/edit{{ suppliers_query }}">تعديل</a>
+                                        {% endif %}
+                                        {% if can_suppliers_delete %}
+                                        <form method="post" action="/suppliers/{{ supplier.id }}/delete" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف المورد" data-confirm-text="سيتم نقل المورد إلى سلة المحذوفات مع الحفاظ على كل الروابط التاريخية مع الفرق والمبيعات والفواتير. هل تريد المتابعة؟" data-loading-text="جارِ حذف المورد...">
+                                            <input type="hidden" name="return_to" value="/suppliers{{ suppliers_query }}#suppliers-list-card">
+                                            <button type="submit" class="button-danger">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                                <strong class="member-card__name" title="{{ supplier.name }}">{{ supplier.name }}</strong>
+                                <span class="member-card__id">#{{ supplier.id }}</span>
+                            </div>
+                            <span class="member-card__email" title="{{ supplier.contact_summary }}">{{ supplier.contact_summary }}</span>
+                            <div class="member-card__meta-pills">
+                                <span class="member-card__pill">{{ supplier.contact_method_label }}</span>
+                                <span class="member-card__pill member-card__pill--money">{{ supplier.total_purchase_cost|money }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">الربط التجاري</span>
+                        <strong class="member-card__section-value">{{ supplier.linked_sales_count }} بيع</strong>
+                        <span class="member-card__section-meta">{{ supplier.linked_teams_count }} فريق</span>
+                        <span class="member-card__section-note">{{ supplier.linked_customers_count }} عميل</span>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">آخر نشاط</span>
+                        <strong class="member-card__section-value">{{ supplier.latest_activity_label }}</strong>
+                        <span class="member-card__section-meta">{{ supplier.phone_or_username or 'بدون رقم / اسم مستخدم' }}</span>
+                    </div>
+
+                    <div class="member-card__section member-card__section--status">
+                        <span class="member-card__section-label">التكلفة والحالة</span>
+                        <span class="pill pill--active">مورد نشط</span>
+                        <span class="member-card__section-meta">{{ supplier.total_purchase_cost|money }}</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="members-list__empty">
+                <span class="members-list__empty-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3.83a2 2 0 0 0-1.41-.59H4a2 2 0 0 0-2 2v5.59a2 2 0 0 0 .59 1.41l9.58 9.59a2 2 0 0 0 2.83 0l5.59-5.59a2 2 0 0 0 0-2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                </span>
+                <strong>لا توجد نتائج مطابقة</strong>
+                <span>جرّب تعديل نص البحث أو أضف موردًا جديدًا.</span>
+            </div>
+            {% endif %}
+
+            <div class="pagination mt-6">
+                <span>الصفحة {{ suppliers_page }} من {{ suppliers_pages }}</span>
+                <div class="page-links">
+                    {% for page_no in suppliers_links %}
+                    <a class="page-link {% if page_no == suppliers_page %}active{% endif %}" href="/suppliers?page={{ page_no }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#suppliers-list-card" data-preserve-scroll data-live-page>{{ page_no }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+{% elif add_supplier_page %}
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="supplier-form-card">
+            <div class="surface-card__head">
+                <div>
+                    <h3 class="surface-card__title">إضافة مورد جديد</h3>
+                    <p class="surface-card__subtitle">يمكن استخدام المورد مباشرة بعد الحفظ داخل إنشاء الفرق أو البيع بدون فريق.</p>
+                </div>
+                <a href="/suppliers{{ suppliers_query }}#suppliers-list-card" class="surface-card__link">العودة إلى الموردين</a>
+            </div>
+
+            <form method="post" action="/suppliers/add" class="form-grid member-add-form" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ حفظ المورد...">
+                <label>
+                    <span>اسم المورد *</span>
+                    <input type="text" name="name" required>
+                </label>
+                <label>
+                    <span>رقم الهاتف / اسم المستخدم</span>
+                    <input type="text" name="phone_or_username">
+                </label>
+                <label>
+                    <span>طريقة التواصل</span>
+                    <select name="contact_method">
+                        <option value="">بدون تحديد</option>
+                        {% for key, label in contact_methods %}
+                        <option value="{{ key }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="member-editor__span-full">
+                    <span>ملاحظات</span>
+                    <textarea name="notes" rows="4"></textarea>
+                </label>
+                <div class="form-actions">
+                    <button type="submit">حفظ المورد</button>
+                </div>
+            </form>
+        </article>
+    </div>
+</section>
+
+{% elif edit_supplier %}
+<section class="member-editor" id="supplier-form-card">
+    <div class="member-editor__layout">
+        <form method="post" action="/suppliers/{{ edit_supplier.id }}/edit{{ suppliers_query }}" class="member-editor__main" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ تحديث المورد...">
+            <article class="surface-card member-editor__section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات المورد</h3>
+                        <p class="surface-card__subtitle">تعديل بيانات المورد لا يحذف الروابط السابقة مع الفرق أو المبيعات.</p>
+                    </div>
+                </div>
+                <div class="form-grid member-editor__grid">
+                    <label>
+                        <span>اسم المورد</span>
+                        <input type="text" name="name" value="{{ edit_supplier.name }}" required>
+                    </label>
+                    <label>
+                        <span>رقم الهاتف / اسم المستخدم</span>
+                        <input type="text" name="phone_or_username" value="{{ edit_supplier.phone_or_username }}">
+                    </label>
+                    <label>
+                        <span>طريقة التواصل</span>
+                        <select name="contact_method">
+                            <option value="">بدون تحديد</option>
+                            {% for key, label in contact_methods %}
+                            <option value="{{ key }}" {% if edit_supplier.contact_method == key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="member-editor__span-full">
+                        <span>ملاحظات</span>
+                        <textarea name="notes" rows="4">{{ edit_supplier.notes }}</textarea>
+                    </label>
+                </div>
+            </article>
+            <div class="form-actions member-editor__form-actions">
+                <a href="/suppliers{{ suppliers_query }}#suppliers-list-card" class="button-secondary" data-preserve-scroll>عودة</a>
+                <button type="submit">حفظ التغييرات</button>
+            </div>
+        </form>
+
+        <aside class="member-editor__side">
+            <article class="surface-card member-editor__summary">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">ملخص المورد</h3>
+                        <p class="surface-card__subtitle">ملخص سريع قبل حفظ التعديلات.</p>
+                    </div>
+                </div>
+                <div class="details-grid details-grid--cards member-editor__details">
+                    <div><span>المورد</span><strong>{{ edit_supplier.name }}</strong></div>
+                    <div><span>المبيعات المرتبطة</span><strong>{{ edit_supplier.linked_sales_count }}</strong></div>
+                    <div><span>الفرق المرتبطة</span><strong>{{ edit_supplier.linked_teams_count }}</strong></div>
+                    <div><span>إجمالي تكلفة الشراء</span><strong>{{ edit_supplier.total_purchase_cost|money }}</strong></div>
+                </div>
+            </article>
+        </aside>
+    </div>
+</section>
+
+{% elif selected_supplier %}
+{% set supplier_teams_return_to = '/suppliers/' ~ selected_supplier.id ~ suppliers_query ~ '#supplier-teams-card' %}
+{% set supplier_sales_return_to = '/suppliers/' ~ selected_supplier.id ~ suppliers_query ~ '#supplier-sales-card' %}
+{% set supplier_customers_return_to = '/suppliers/' ~ selected_supplier.id ~ suppliers_query ~ '#supplier-customers-card' %}
+{% set supplier_activity_return_to = '/suppliers/' ~ selected_supplier.id ~ suppliers_query ~ '#supplier-activity-card' %}
+{% set supplier_purchases = namespace(count=selected_supplier.linked_teams_count|default(selected_supplier.teams|length, true)) %}
+{% if selected_supplier.purchases_count is defined %}
+    {% set supplier_purchases.count = selected_supplier.purchases_count %}
+{% else %}
+    {% for member in selected_supplier.members %}
+        {% if not member.team_id and member.direct_supplier_id == selected_supplier.id and (member.purchase_cost or 0) > 0 %}
+            {% set supplier_purchases.count = supplier_purchases.count + 1 %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+<section class="overview-strip">
+    <article class="overview-card">
+        <span>المورد المحدد</span>
+        <strong>#{{ selected_supplier.id }}</strong>
+        <small>{{ selected_supplier.name }}</small>
+    </article>
+    <article class="overview-card">
+        <span>المبيعات / الاشتراكات</span>
+        <strong>{{ selected_supplier.linked_sales_count }}</strong>
+        <small>جميع السجلات المرتبطة مباشرة أو عبر الفرق.</small>
+    </article>
+    <article class="overview-card">
+        <span>الفرق المرتبطة</span>
+        <strong>{{ selected_supplier.linked_teams_count }}</strong>
+        <small>عدد الفرق التي تم شراؤها من هذا المورد.</small>
+    </article>
+    <article class="overview-card">
+        <span>إجمالي تكلفة الشراء</span>
+        <strong>{{ selected_supplier.total_purchase_cost|money }}</strong>
+        <small>تكاليف الفرق والمشتريات الفردية مجتمعة.</small>
+    </article>
+</section>
+
+<section class="member-editor" id="selected-supplier-card">
+    <div class="member-editor__layout">
+        <div class="member-editor__main">
+            <article class="surface-card member-editor__section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">الملف العام</h3>
+                        <p class="surface-card__subtitle">هوية المورد وملخص نشاطه التجاري داخل النظام.</p>
+                    </div>
+                </div>
+                <div class="details-grid details-grid--cards member-editor__details member-editor__details--full">
+                    <div><span>اسم المورد</span><strong>{{ selected_supplier.name }}</strong></div>
+                    <div><span>طريقة التواصل</span><strong>{{ selected_supplier.contact_method_label }}</strong></div>
+                    <div><span>رقم الهاتف / اسم المستخدم</span><strong>{{ selected_supplier.phone_or_username or '-' }}</strong></div>
+                    <div><span>عدد المشتريات من المورد</span><strong>{{ supplier_purchases.count }}</strong></div>
+                    <div><span>العملاء المخدومون</span><strong>{{ selected_supplier.linked_customers_count }}</strong></div>
+                    <div><span>آخر نشاط</span><strong>{{ selected_supplier.latest_activity_label }}</strong></div>
+                    <div><span>الحالة</span><strong>{% if selected_supplier.is_deleted %}محذوف{% else %}نشط{% endif %}</strong></div>
+                    <div class="member-editor__span-full"><span>ملاحظات</span><strong>{{ selected_supplier.notes or 'لا توجد ملاحظات' }}</strong></div>
+                </div>
+            </article>
+
+            <details class="surface-card supplier-collapsible-section" id="supplier-teams-card">
+                <summary class="surface-card__head supplier-collapsible-section__summary">
+                    <div>
+                        <h3 class="surface-card__title">الفرق المرتبطة</h3>
+                        <p class="surface-card__subtitle">كل فريق تم ربط شرائه بهذا المورد.</p>
+                    </div>
+                    <div class="supplier-collapsible-section__actions">
+                        <span class="surface-card__link">{{ selected_supplier.teams|length }} فريق</span>
+                        <span class="platform-expand-toggle" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </div>
+                </summary>
+                {% if selected_supplier.teams %}
+                <div class="members-list">
+                    {% for team in selected_supplier.teams %}
+                    <article class="member-card">
+                        <div class="member-card__identity">
+                            <div class="member-card__identity-copy">
+                                <div class="member-card__title-row">
+                                    <strong class="member-card__name">{{ team.name }}</strong>
+                                    <span class="member-card__id">#{{ team.id }}</span>
+                                </div>
+                                <span class="member-card__email">{{ team.service_label }}</span>
+                            </div>
+                        </div>
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">التكلفة والأعضاء</span>
+                            <strong class="member-card__section-value">{{ team.team_cost|money }}</strong>
+                            <span class="member-card__section-meta">{{ team.members_count }} عضو</span>
+                        </div>
+                        <div class="member-card__section member-card__section--actions">
+                            <a class="button-secondary button-secondary--compact" href="/teams/{{ team.id }}?return_to={{ supplier_teams_return_to|urlencode }}#selected-team-card">فتح الفريق</a>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد فرق مرتبطة بهذا المورد.</strong>
+                    <span>ستظهر هنا أي فرق يتم ربطها بالمورد لاحقًا.</span>
+                </div>
+                {% endif %}
+            </details>
+
+            <details class="surface-card supplier-collapsible-section" id="supplier-sales-card">
+                <summary class="surface-card__head supplier-collapsible-section__summary">
+                    <div>
+                        <h3 class="surface-card__title">المبيعات والاشتراكات المرتبطة</h3>
+                        <p class="surface-card__subtitle">سجلات البيع التي تم توريدها مباشرة أو من خلال فرق هذا المورد.</p>
+                    </div>
+                    <div class="supplier-collapsible-section__actions">
+                        <span class="surface-card__link">{{ selected_supplier.members|length }} سجل</span>
+                        <span class="platform-expand-toggle" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </div>
+                </summary>
+                {% if selected_supplier.members %}
+                <div class="members-list">
+                    {% for member in selected_supplier.members %}
+                    <article class="member-card">
+                        <div class="member-card__identity">
+                            <div class="member-card__identity-copy">
+                                <div class="member-card__title-row">
+                                    <strong class="member-card__name">{{ member.name }}</strong>
+                                    <span class="member-card__id">#{{ member.id }}</span>
+                                </div>
+                                <span class="member-card__email">{{ member.email }}</span>
+                            </div>
+                        </div>
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">الخدمة والفريق</span>
+                            <strong class="member-card__section-value">{{ member.service_label }}</strong>
+                            <span class="member-card__section-meta">{{ member.team_name }}</span>
+                            <span class="member-card__section-note">{{ member.supplier_source_label }}</span>
+                        </div>
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">السعر والتكلفة</span>
+                            <strong class="member-card__section-value">{{ member.amount|money }}</strong>
+                            <span class="member-card__section-meta">{{ member.effective_purchase_cost|money }}</span>
+                        </div>
+                        <div class="member-card__section member-card__section--actions">
+                            <a class="button-secondary button-secondary--compact" href="/members?selected_member_id={{ member.id }}&return_to={{ supplier_sales_return_to|urlencode }}#selected-member-card">فتح البيع</a>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد مبيعات مرتبطة بهذا المورد.</strong>
+                    <span>ستظهر هنا الاشتراكات المربوطة بالمورد مباشرة أو عبر الفرق.</span>
+                </div>
+                {% endif %}
+            </details>
+        </div>
+
+        <aside class="member-editor__side">
+            <details class="surface-card member-editor__summary supplier-collapsible-section" id="supplier-customers-card">
+                <summary class="surface-card__head supplier-collapsible-section__summary">
+                    <div>
+                        <h3 class="surface-card__title">العملاء المرتبطون</h3>
+                        <p class="surface-card__subtitle">العملاء الذين خدمهم هذا المورد عبر السجلات الحالية.</p>
+                    </div>
+                    <div class="supplier-collapsible-section__actions">
+                        <span class="surface-card__link">{{ selected_supplier.customers|length }} عميل</span>
+                        <span class="platform-expand-toggle" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </div>
+                </summary>
+                {% if selected_supplier.customers %}
+                <div class="compact-chip-grid">
+                    {% for customer in selected_supplier.customers %}
+                    <a class="compact-chip" href="/customers/{{ customer.id }}?return_to={{ supplier_customers_return_to|urlencode }}">
+                        <strong>{{ customer.name }}</strong>
+                        <span>#{{ customer.id }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا يوجد عملاء مرتبطون بعد.</strong>
+                    <span>ستظهر أسماء العملاء هنا عند وجود مبيعات مرتبطة بالمورد.</span>
+                </div>
+                {% endif %}
+            </details>
+
+            <details class="surface-card member-editor__summary supplier-collapsible-section" id="supplier-activity-card">
+                <summary class="surface-card__head supplier-collapsible-section__summary">
+                    <div>
+                        <h3 class="surface-card__title">آخر النشاطات</h3>
+                        <p class="surface-card__subtitle">آخر عمليات الشراء أو الربط المرتبطة بالمورد.</p>
+                    </div>
+                    <div class="supplier-collapsible-section__actions">
+                        <span class="surface-card__link">{{ selected_supplier.recent_activity|length }} نشاط</span>
+                        <span class="platform-expand-toggle" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </div>
+                </summary>
+                {% if selected_supplier.recent_activity %}
+                <div class="compact-chip-grid">
+                    {% for item in selected_supplier.recent_activity %}
+                    <a class="compact-chip" href="{% if item.kind == 'team' %}{{ item.href|replace('#selected-team-card', '?return_to=' ~ (supplier_activity_return_to|urlencode) ~ '#selected-team-card') }}{% elif item.kind == 'sale' %}{{ item.href|replace('#selected-member-card', '&return_to=' ~ (supplier_activity_return_to|urlencode) ~ '#selected-member-card') }}{% else %}{{ item.href }}{% endif %}">
+                        <strong>{{ item.label }}</strong>
+                        <span>{{ item.date }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد نشاطات حديثة.</strong>
+                    <span>سيظهر هنا أحدث ما تم ربطه بالمورد.</span>
+                </div>
+                {% endif %}
+            </details>
+
+            {% if can_suppliers_delete %}
+            <article class="surface-card member-editor__summary">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">إجراء آمن</h3>
+                        <p class="surface-card__subtitle">حذف المورد ينقله إلى سلة المحذوفات مع الحفاظ على كل التاريخ المرتبط به.</p>
+                    </div>
+                </div>
+                <form method="post" action="/suppliers/{{ selected_supplier.id }}/delete" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف المورد" data-confirm-text="لن يتم حذف أي بيع أو فريق أو فاتورة. سيتم نقل المورد فقط إلى سلة المحذوفات ومنعه من الاستخدام الجديد. هل تريد المتابعة؟" data-loading-text="جارِ حذف المورد...">
+                    <input type="hidden" name="return_to" value="/suppliers{{ suppliers_query }}#suppliers-list-card">
+                    <button type="submit" class="button-danger">حذف المورد</button>
+                </form>
+            </article>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

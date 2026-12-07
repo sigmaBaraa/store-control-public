@@ -1,0 +1,15 @@
+[Unit]
+Description=AI ZONE Web Admin Panel
+After=network.target
+
+[Service]
+Type=simple
+User=ai-zone
+WorkingDirectory=/opt/ai-zone-bot
+EnvironmentFile=/opt/ai-zone-bot/.env
+ExecStart=/opt/ai-zone-bot/.venv/bin/python /opt/ai-zone-bot/web_panel.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

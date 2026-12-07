@@ -1,0 +1,10 @@
+[Unit]
+Description=AI ZONE automatic git pull deploy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/ai-zone-bot-git
+ExecStart=/usr/local/bin/ai-zone-auto-deploy.sh

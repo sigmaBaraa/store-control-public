@@ -1,0 +1,116 @@
+<dialog class="app-dialog app-dialog--wide" id="invoice-detail-dialog">
+    <article class="surface-card surface-card--modal">
+        <div class="surface-card__head">
+            <div>
+                <h3 class="surface-card__title">تفاصيل الفاتورة</h3>
+                <p class="surface-card__subtitle">عرض سريع وواضح لبيانات الفاتورة داخل مودال بدل فتحها داخل الصفحة.</p>
+            </div>
+            <button type="button" class="dialog-close-button" data-close-dialog aria-label="إغلاق">&times;</button>
+        </div>
+        <div class="details-grid details-grid--cards member-editor__details member-editor__details--full member-modal-details">
+            <div><span>رقم الفاتورة</span><strong data-invoice-detail="invoice_number">-</strong></div>
+            <div><span>اسم العميل</span><strong data-invoice-detail="customer_name">-</strong></div>
+            <div><span>الخدمة</span><strong data-invoice-detail="service_label">-</strong></div>
+            <div><span>الفريق</span><strong data-invoice-detail="team_name">-</strong></div>
+            <div><span>المبلغ</span><strong data-invoice-detail="amount_label">-</strong></div>
+            <div><span>طريقة الدفع</span><strong data-invoice-detail="payment_method">-</strong></div>
+            <div><span>حالة السداد</span><strong data-invoice-detail="payment_status_label">-</strong></div>
+            <div><span>تاريخ الانضمام</span><strong data-invoice-detail="joined_at">-</strong></div>
+            <div><span>تاريخ الانتهاء</span><strong data-invoice-detail="ends_at">-</strong></div>
+            <div><span>تاريخ إصدار الفاتورة</span><strong data-invoice-detail="issued_at">-</strong></div>
+            <div><span>الحالة</span><strong data-invoice-detail="status_label">-</strong></div>
+            <div data-invoice-cost-row hidden><span data-invoice-cost-label>السعر</span><strong data-invoice-detail="cost_details_value">-</strong></div>
+        </div>
+        <div class="form-actions">
+            <a class="button-secondary" href="#" data-invoice-open target="_blank" rel="noopener">فتح الفاتورة</a>
+            <a href="#" data-invoice-download download>تحميل الفاتورة</a>
+        </div>
+    </article>
+</dialog>
+
+<script>
+    (function () {
+        function openInvoiceDialog(dialog) {
+            if (!dialog) return;
+            if (window.PanelUI && typeof window.PanelUI.openDialogById === 'function') {
+                window.PanelUI.openDialogById('invoice-detail-dialog');
+                return;
+            }
+            if (typeof dialog.showModal === 'function') {
+                if (!dialog.open) dialog.showModal();
+                return;
+            }
+            if (typeof dialog.show === 'function') {
+                if (!dialog.open) dialog.show();
+                return;
+            }
+            dialog.setAttribute('open', 'open');
+        }
+
+        function scheduleAutoOpen(scope) {
+            var autoOpenButton = (scope || document).querySelector('[data-auto-open-invoice-modal="1"]');
+            if (!autoOpenButton || autoOpenButton.dataset.invoiceAutoOpened === "1") return;
+
+            function tryOpen(remainingAttempts) {
+                if (autoOpenButton.dataset.invoiceAutoOpened === "1") return;
+                if (!window.PanelUI || typeof window.PanelUI.openDialogById !== 'function') {
+                    if (remainingAttempts > 0) {
+                        window.setTimeout(function () {
+                            tryOpen(remainingAttempts - 1);
+                        }, 80);
+                    }
+                    return;
+                }
+                autoOpenButton.dataset.invoiceAutoOpened = "1";
+                autoOpenButton.click();
+            }
+
+            tryOpen(20);
+        }
+
+        function wireInvoiceDetailModal(scope) {
+            var dialog = document.getElementById('invoice-detail-dialog');
+            if (!dialog) return;
+            var openLink = dialog.querySelector('[data-invoice-open]');
+            var downloadLink = dialog.querySelector('[data-invoice-download]');
+            var costRow = dialog.querySelector('[data-invoice-cost-row]');
+            var costLabel = dialog.querySelector('[data-invoice-cost-label]');
+            (scope || document).querySelectorAll('[data-open-invoice-modal]').forEach(function (button) {
+                if (button.dataset.invoiceModalBound === "1") return;
+                button.dataset.invoiceModalBound = "1";
+                button.addEventListener('click', function () {
+                    dialog.querySelectorAll('[data-invoice-detail]').forEach(function (node) {
+                        var key = node.getAttribute('data-invoice-detail');
+                        node.textContent = button.getAttribute('data-' + key.replace(/_/g, '-')) || '-';
+                    });
+                    var costValue = button.getAttribute('data-cost-details-value') || '';
+                    var costText = costValue && costValue !== '-' ? costValue : '';
+                    if (costText) {
+                        costLabel.textContent = button.getAttribute('data-cost-details-label') || 'السعر';
+                        dialog.querySelector('[data-invoice-detail="cost_details_value"]').textContent = costText;
+                        costRow.hidden = false;
+                    } else {
+                        costRow.hidden = true;
+                    }
+                    var fileUrl = button.getAttribute('data-file-url') || '#';
+                    openLink.setAttribute('href', fileUrl);
+                    downloadLink.setAttribute('href', fileUrl);
+                    downloadLink.setAttribute('download', (button.getAttribute('data-invoice-number') || 'invoice') + '.html');
+                    openLink.style.display = fileUrl && fileUrl !== '#' ? '' : 'none';
+                    downloadLink.style.display = fileUrl && fileUrl !== '#' ? '' : 'none';
+                    openInvoiceDialog(dialog);
+                });
+            });
+            scheduleAutoOpen(scope);
+        }
+
+        wireInvoiceDetailModal(document);
+        window.addEventListener('load', function () {
+            scheduleAutoOpen(document);
+        });
+        document.addEventListener('panel:content-replaced', function () {
+            wireInvoiceDetailModal(document);
+            scheduleAutoOpen(document);
+        });
+    }());
+</script>

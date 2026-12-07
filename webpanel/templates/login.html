@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="login-layout">
+    <article class="login-showcase">
+        <span class="eyebrow">لوحة الإدارة</span>
+        <h1>إدارة واضحة، سريعة، ومباشرة.</h1>
+        <p>ادخل إلى لوحة العمل اليومية لمتابعة المبيعات والفرق والعمليات الأساسية.</p>
+
+        <div class="login-visual" aria-hidden="true">
+            <div class="login-visual__halo"></div>
+            <div class="login-visual__board">
+                <span class="login-visual__label">لوحة موحدة</span>
+                <strong>المبيعات، الفرق، والفواتير في مكان واحد</strong>
+                <small>وصول سريع إلى أهم الإجراءات بدون تعقيد.</small>
+            </div>
+            <div class="login-visual__float login-visual__float--top">تنظيم أوضح</div>
+        </div>
+
+        <div class="showcase-grid">
+            <div class="showcase-card">
+                <strong>واجهة هادئة</strong>
+                <span>كل ما تحتاجه ظاهر بوضوح.</span>
+            </div>
+            <div class="showcase-card">
+                <strong>متابعة أسرع</strong>
+                <span>الوصول إلى المهام اليومية أصبح أقصر.</span>
+            </div>
+            <div class="showcase-card">
+                <strong>جاهزة للعمل</strong>
+                <span>سجّل الدخول وابدأ مباشرة.</span>
+            </div>
+        </div>
+    </article>
+
+    <article class="login-card login-card--wide">
+        <div class="login-card-head">
+            <span class="eyebrow">دخول آمن</span>
+            <h2>تسجيل الدخول</h2>
+            <p>استخدم بيانات الدخول الخاصة بك للوصول إلى اللوحة.</p>
+        </div>
+
+        {% if logged_in %}
+        <div class="notice success">
+            أنت مسجل دخول بالفعل. يمكنك الانتقال مباشرة إلى <a href="/">لوحة التحكم</a>.
+        </div>
+        {% else %}
+        <form method="post" action="/login" class="form-grid">
+            {% if error %}
+            <div class="notice danger">{{ error }}</div>
+            {% endif %}
+
+            <label>
+                <span>اسم المستخدم</span>
+                <input type="text" name="username" placeholder="admin" required>
+            </label>
+
+            <label>
+                <span>كلمة المرور</span>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </label>
+
+            <button type="submit">دخول</button>
+        </form>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

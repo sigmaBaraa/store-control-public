@@ -1,0 +1,15 @@
+[Unit]
+Description=AI ZONE Telegram Bot
+After=network.target
+
+[Service]
+Type=simple
+User=ai-zone
+WorkingDirectory=/opt/ai-zone-bot
+EnvironmentFile=/opt/ai-zone-bot/.env
+ExecStart=/opt/ai-zone-bot/.venv/bin/python -c "from bot.app import main; main()"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

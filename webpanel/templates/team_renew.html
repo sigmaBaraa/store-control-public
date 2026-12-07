@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set can_teams_renew = has_permission('teams_renew') %}
+<div class="teams-page members-page">
+    <section class="workspace-header workspace-header--members">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">إدارة الفرق</span>
+            <h2 class="workspace-header__title">تجديد الفريق</h2>
+            <p class="workspace-header__subtitle">صفحة مستقلة لتجديد الفريق تحتوي على حقول التجديد فقط.</p>
+        </div>
+        <div class="workspace-header__actions">
+            <a href="/teams{{ teams_query }}#teams-list-card" class="button-secondary" data-preserve-scroll>العودة إلى الفرق</a>
+            {% if has_permission('teams_edit') %}
+            <a href="/teams/{{ team.id }}/edit{{ teams_query }}" class="button-secondary">فتح التعديل</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="member-editor" id="team-renew-card">
+        <div class="member-editor__layout member-editor__layout--single">
+            <div class="member-editor__main">
+                <article class="surface-card member-editor__section">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">تجديد {{ team.name }}</h3>
+                            <p class="surface-card__subtitle">اختر مدة التجديد فقط ثم احفظ لتحديث تاريخ انتهاء الفريق.</p>
+                        </div>
+                    </div>
+
+                    <form method="post" action="/teams/{{ team.id }}/renew{{ teams_query }}" class="form-grid form-grid--compact" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ تجديد الفريق...">
+                        <fieldset {% if not can_teams_renew %}disabled{% endif %} style="display: contents;">
+                            <label>
+                                <span>مدة التجديد</span>
+                                <select name="extra_days">
+                                    <option value="29">29 يومًا</option>
+                                    <option value="60">60 يومًا</option>
+                                    <option value="90">90 يومًا</option>
+                                    <option value="180">180 يومًا</option>
+                                </select>
+                            </label>
+                            <div class="form-actions">
+                                {% if can_teams_renew %}
+                                <button type="submit">تنفيذ التجديد</button>
+                                {% else %}
+                                <span class="surface-card__link">عرض فقط</span>
+                                {% endif %}
+                            </div>
+                        </fieldset>
+                    </form>
+                </article>
+            </div>
+
+            <aside class="member-editor__side">
+                <article class="surface-card member-editor__summary">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">ملخص الفريق</h3>
+                            <p class="surface-card__subtitle">مراجعة سريعة قبل تنفيذ التجديد.</p>
+                        </div>
+                    </div>
+                    <div class="entity-summary">
+                        <div>
+                            <span>الفريق المحدد</span>
+                            <strong>#{{ team.id }} • {{ team.name }}</strong>
+                        </div>
+                        <div>
+                            <span>الخدمة</span>
+                            <strong>{{ team.service_label }}</strong>
+                        </div>
+                        <div>
+                            <span>تاريخ الانتهاء الحالي</span>
+                            <strong>{{ team.ends_at|date_only }}</strong>
+                        </div>
+                    </div>
+                    <div class="details-grid details-grid--cards member-editor__details">
+                        <div><span>عدد الأعضاء</span><strong>{{ team.members_count|default(0, true) }}</strong></div>
+                        <div><span>تكلفة الفريق</span><strong>{{ team.team_cost|money }}</strong></div>
+                        <div><span>تاريخ الإنشاء</span><strong>{{ team.created_at|date_only }}</strong></div>
+                        <div><span>الحالة</span><strong>{{ team.status_label }}</strong></div>
+                    </div>
+                </article>
+            </aside>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if finance_chart is not defined %}
+    {% set finance_chart = {
+        "dates": [],
+        "labels": [],
+        "sales": [],
+        "renewals": [],
+        "deposits": [],
+        "withdrawals": [],
+        "net": [],
+        "has_data": false,
+        "month_label": ""
+    } %}
+{% endif %}
+
+{% set best_services = top_services[:3] if top_services else [] %}
+{% set can_data_export = has_permission('data_export') %}
+
+<div class="members-page statistics-page">
+    <section class="workspace-header page-hero statistics-page__hero">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">الإحصائيات</span>
+            <h2 class="workspace-header__title">لوحة تحليلات واضحة لمتابعة الأداء المالي والخدمات.</h2>
+            <p class="workspace-header__subtitle">راجع المؤشرات الرئيسية والرسم المالي وأداء الخدمات من شاشة واحدة مرتبة وسهلة القراءة.</p>
+        </div>
+        <div class="workspace-header__actions">
+            {% if can_data_export %}
+            <button type="button" class="button-secondary statistics-export-trigger" data-statistics-export>تصدير التقارير</button>
+            {% endif %}
+            <a href="/statistics" class="button-add-primary">تحديث البيانات</a>
+        </div>
+    </section>
+
+    <section class="metrics-strip inline-stats inline-stats--wide statistics-page__metrics">
+        <article class="metric-card"><span>عدد الفرق</span><strong>{{ overview.teams_count }}</strong></article>
+        <article class="metric-card"><span>عدد المبيعات</span><strong>{{ overview.members_count }}</strong></article>
+        <article class="metric-card"><span>المبيعات النشطة</span><strong>{{ overview.active_members }}</strong></article>
+        <article class="metric-card"><span>المبيعات المنتهية</span><strong>{{ overview.expired_members }}</strong></article>
+        <article class="metric-card metric-card--warn"><span>قريب الانتهاء</span><strong>{{ overview.soon_members }}</strong></article>
+        <article class="metric-card"><span>غير دافع</span><strong>{{ overview.trials_count }}</strong></article>
+        <article class="metric-card"><span>الرصيد الحالي</span><strong>{{ overview.balance|money }}</strong></article>
+        <article class="metric-card"><span>نسبة النمو</span><strong>{% if overview.growth is not none %}{{ '%.1f'|format(overview.growth) }}%{% else %}-{% endif %}</strong></article>
+    </section>
+
+    <section class="panel section-shell section-shell--soft statistics-chart-panel">
+        <div class="panel-head statistics-section-head">
+            <div>
+                <h2>الرسم المالي</h2>
+                <span>{{ finance_chart.month_label or "الشهر الحالي" }} • المبيعات والتجديدات والتوريدات اليدوية والسحوبات والصافي</span>
+            </div>
+            <div class="statistics-chart-panel__meta">
+                <span class="statistics-pill statistics-pill--active">يومي</span>
+            </div>
+        </div>
+
+        <div class="finance-chart-card finance-chart-card--stats">
+            <div class="finance-chart-frame finance-chart-frame--lg {% if not finance_chart.has_data %}is-empty{% endif %}">
+                <canvas id="statistics-finance-chart" aria-label="الرسم البياني المالي" role="img" {% if not finance_chart.has_data %}hidden{% endif %}></canvas>
+                <div class="statistics-chart-fallback" hidden></div>
+                <div class="statistics-chart-empty" {% if finance_chart.has_data %}hidden{% endif %}>
+                    <strong>لا توجد بيانات لعرضها</strong>
+                    <span>سيظهر الرسم هنا عند توفر بيانات مالية خلال الفترة الحالية.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel section-shell section-shell--soft statistics-financial-card">
+        <div class="panel-head statistics-section-head">
+            <div>
+                <h2>الملخص المالي</h2>
+                <span>بطاقة موحدة تجمع أرقام هذا الشهر مع إجماليات النظام.</span>
+            </div>
+        </div>
+
+        <div class="statistics-financial-groups">
+            <div class="statistics-financial-group">
+                <div class="statistics-financial-group__head">
+                    <h3>هذا الشهر</h3>
+                    <span>أداء الفترة الحالية</span>
+                </div>
+                <div class="financial-list statistics-financial-list">
+                    <div><span>المبيعات</span><strong class="money-value money-value--positive">{{ overview.sales_this_month|money }}</strong></div>
+                    <div><span>التجديدات</span><strong class="money-value money-value--positive">{{ overview.renewals_this_month|money }}</strong></div>
+                    <div><span>التوريدات اليدوية</span><strong class="money-value money-value--positive">{{ overview.deposits_this_month|money }}</strong></div>
+                    <div><span>السحوبات</span><strong class="money-value money-value--negative">{{ overview.withdrawals_this_month|money }}</strong></div>
+                    <div><span>الصافي</span><strong class="money-value money-value--{{ overview.net_this_month|money_tone }}">{{ overview.net_this_month|money }}</strong></div>
+                </div>
+            </div>
+
+            <div class="statistics-financial-group">
+                <div class="statistics-financial-group__head">
+                    <h3>إجمالي النظام</h3>
+                    <span>الصورة الكلية منذ بداية الاستخدام</span>
+                </div>
+                <div class="financial-list statistics-financial-list">
+                    <div><span>إجمالي الدخل</span><strong class="money-value money-value--{{ overview.total_income|money_tone }}">{{ overview.total_income|money }}</strong></div>
+                    <div><span>إجمالي التوريدات اليدوية</span><strong class="money-value money-value--{{ overview.total_deposits|money_tone }}">{{ overview.total_deposits|money }}</strong></div>
+                    <div><span>إجمالي السحوبات</span><strong class="money-value money-value--negative">{{ overview.total_withdrawals|money }}</strong></div>
+                    <div><span>الفرق النشطة / المنتهية</span><strong>{{ overview.active_teams }} / {{ overview.expired_teams }}</strong></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="statistics-services-grid">
+        <article class="panel section-shell section-shell--soft statistics-service-card statistics-service-card--wide">
+            <div class="panel-head statistics-section-head">
+                <div>
+                    <h2>أفضل الخدمات</h2>
+                    <span>الخدمات الأقوى حسب عدد الاشتراكات والإيراد.</span>
+                </div>
+            </div>
+
+            {% if best_services %}
+            <div class="statistics-stack">
+                {% for service in best_services %}
+                <div class="stack-row">
+                    <div class="stack-row__content">
+                        <strong>{{ service.label }}</strong>
+                        <span>{{ service.members }} اشتراك • {{ service.revenue|money }}</span>
+                    </div>
+                    <div class="stack-row__meta">
+                        <small>{% if loop.first %}الأقوى أداءً{% else %}أداء مستقر{% endif %}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <strong>لا توجد بيانات كافية</strong>
+                <span>ستظهر هنا أفضل الخدمات عندما تتوفر اشتراكات وإيرادات قابلة للمقارنة.</span>
+            </div>
+            {% endif %}
+        </article>
+
+        <article class="panel section-shell section-shell--soft statistics-service-card">
+            <div class="panel-head statistics-section-head">
+                <div>
+                    <h2>الأكثر مبيعًا</h2>
+                    <span>الخدمة الأعلى بعدد الاشتراكات في البيانات الحالية.</span>
+                </div>
+            </div>
+
+            {% if top_service %}
+            <div class="statistics-highlight">
+                <strong>{{ top_service.label }}</strong>
+                <span>{{ top_service.members }} اشتراك</span>
+                <small>{{ top_service.revenue|money }} إجمالي الإيراد المرتبط بها</small>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <strong>لا توجد خدمة متصدرة</strong>
+                <span>سيظهر هذا القسم عندما تتوفر بيانات بيع أكثر.</span>
+            </div>
+            {% endif %}
+        </article>
+
+        <article class="panel section-shell section-shell--soft statistics-service-card">
+            <div class="panel-head statistics-section-head">
+                <div>
+                    <h2>الأعلى دخلًا</h2>
+                    <span>الخدمة صاحبة أعلى إيراد ضمن الفترة الحالية.</span>
+                </div>
+            </div>
+
+            {% if top_revenue_service %}
+            <div class="statistics-highlight statistics-highlight--revenue">
+                <strong>{{ top_revenue_service.label }}</strong>
+                <span>{{ top_revenue_service.revenue|money }}</span>
+                <small>{{ top_revenue_service.members }} اشتراك مرتبط بهذه الخدمة</small>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <strong>لا توجد بيانات دخل كافية</strong>
+                <span>سيظهر هذا القسم عندما تتوفر إيرادات قابلة للمقارنة.</span>
+            </div>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="panel section-shell section-shell--soft statistics-table-card">
+        <div class="panel-head statistics-section-head">
+            <div>
+                <h2>جدول الخدمات</h2>
+                <span>قائمة تفصيلية للخدمات مع الاشتراكات والإيرادات والحالة والإجراءات.</span>
+            </div>
+        </div>
+
+        {% if services %}
+        <div class="members-list statistics-services-list">
+            {% for service in services %}
+            {% set service_state_label = "متميزة" if loop.index <= 3 else "مستقرة" %}
+            {% set service_state_tone = "active" if loop.index <= 3 else "warning" %}
+            <article class="member-card statistics-service-row">
+                <div class="member-card__identity">
+                    <div class="member-card__identity-copy">
+                        <div class="member-card__title-row">
+                            <strong class="member-card__name">{{ service.label }}</strong>
+                            <span class="member-card__id">خدمة</span>
+                        </div>
+                        <span class="member-card__email">أداء الخدمة ضمن بيانات النظام الحالية.</span>
+                    </div>
+                </div>
+
+                <div class="member-card__section">
+                    <span class="member-card__section-label">عدد الاشتراكات</span>
+                    <strong class="member-card__section-value">{{ service.members }}</strong>
+                </div>
+
+                <div class="member-card__section">
+                    <span class="member-card__section-label">الإيرادات</span>
+                    <strong class="member-card__section-value">{{ service.revenue|money }}</strong>
+                </div>
+
+                <div class="member-card__section member-card__section--status">
+                    <span class="member-card__section-label">الحالة</span>
+                    <span class="pill pill--{{ service_state_tone }}">{{ service_state_label }}</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="members-list__empty">
+            <span class="members-list__empty-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 0 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            <strong>لا توجد خدمات قابلة للعرض</strong>
+            <span>سيظهر جدول الخدمات عند توفر بيانات اشتراكات وإيرادات كافية للتحليل.</span>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<script id="statistics-chart-data" type="application/json">{{ finance_chart|tojson }}</script>
+<script id="statistics-export-data" type="application/json">{{ {
+    "overview": overview,
+    "top_service": top_service,
+    "top_revenue_service": top_revenue_service,
+    "top_services": top_services,
+    "services": services,
+    "finance_chart": finance_chart
+}|tojson }}</script>
+{% endblock %}

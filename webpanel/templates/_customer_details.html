@@ -1,0 +1,463 @@
+{% set detail_anchor_id = detail_anchor_id|default('selected-member-card') %}
+{% set show_email_panel = show_email_panel|default(false) %}
+{% set detail_return_to = detail_return_to|default('') %}
+<section class="member-editor" id="{{ detail_anchor_id }}">
+    <div class="member-editor__layout member-editor__layout--single">
+        <div class="member-editor__main">
+            {% if customer %}
+            <article class="surface-card member-editor__section" id="customer-summary-card">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">ملخص العميل</h3>
+                        <p class="surface-card__subtitle">يتم تجميع هذا العرض على مستوى العميل عبر كل الاشتراكات والمبيعات المرتبطة بملف العميل نفسه.</p>
+                    </div>
+                </div>
+
+                <div class="details-grid details-grid--cards member-editor__details member-editor__details--full">
+                    <div><span>اسم العميل</span><strong>{{ customer.customer_name }}</strong></div>
+                    <div><span>إجمالي الاشتراكات والمبيعات</span><strong>{{ customer.subscriptions_count }}</strong></div>
+                    <div><span>عدد الخدمات</span><strong>{{ customer.services_count }}</strong></div>
+                    <div><span>الخدمات المرتبطة</span><strong>{{ customer.services_label }}</strong></div>
+                    <div><span>إجمالي الفواتير</span><strong>{{ customer.invoices_count }}</strong></div>
+                    <div><span>إجمالي الربح</span><strong>{{ customer.total_profit|money }}</strong></div>
+                    <div><span>آخر نشاط</span><strong>{{ customer.latest_activity_label }}</strong></div>
+                    <div><span>آخر رقم فاتورة</span><strong>{{ customer.latest_invoice_number }}</strong></div>
+                </div>
+            </article>
+
+            {% if show_email_panel %}
+            <article class="surface-card" id="member-custom-email-card">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">مراسلة العميل</h3>
+                        <p class="surface-card__subtitle">
+                            {% if customer and customer.emails_count > 1 %}
+                            يمكنك اختيار أي بريد محفوظ لهذا العميل ثم إرسال الرسالة من نفس الصفحة.
+                            {% elif selected_member.email %}
+                            سيتم الإرسال إلى {{ selected_member.email }}
+                            {% else %}
+                            لا يوجد بريد إلكتروني محفوظ لهذا العميل.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% if selected_member.email and has_permission('member_message_send') %}
+                <div class="member-inline-panel-shell" data-inline-panel-shell>
+                    <button type="button" class="button-secondary" data-inline-panel-toggle="member-email-panel" aria-expanded="false">مراسلة العميل</button>
+                    <div class="member-inline-panel" id="member-email-panel" hidden>
+                        <form method="post" action="/members/{{ selected_member.id }}/send-email" class="form-grid form-grid--compact" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إرسال الرسالة...">
+                            <input type="hidden" name="return_to" value="{{ detail_return_to }}">
+                            {% if customer and customer.emails_count > 1 %}
+                            <label class="member-editor__span-full">
+                                <span>اختر البريد</span>
+                                <select name="recipient_email">
+                                    {% for email in customer.emails %}
+                                    <option value="{{ email }}" {% if email == selected_member.email|lower %}selected{% endif %}>{{ email }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            {% endif %}
+                            <label class="member-editor__span-full">
+                                <span>عنوان الرسالة</span>
+                                <input type="text" name="subject" placeholder="مثال: تذكير أو ملاحظة خاصة بالاشتراك" required>
+                            </label>
+                            <label class="member-editor__span-full">
+                                <span>نص الرسالة</span>
+                                <textarea name="message_body" rows="6" placeholder="اكتب الرسالة التي تريد إرسالها إلى العميل..." required></textarea>
+                            </label>
+                            <div class="form-actions member-editor__span-full">
+                                <button type="submit">إرسال البريد</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% elif selected_member.email %}
+                <div class="empty-state">
+                    <strong>العرض فقط مفعل.</strong>
+                    <span>هذا الحساب لا يملك صلاحية إرسال رسائل للعملاء من داخل اللوحة.</span>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا يمكن إرسال رسالة الآن.</strong>
+                    <span>أضف بريد العميل أولًا من شاشة التعديل ثم أعد المحاولة.</span>
+                </div>
+                {% endif %}
+            </article>
+            {% endif %}
+
+            <article class="surface-card" id="customer-subscriptions-card">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">الاشتراكات والمبيعات المرتبطة</h3>
+                        <p class="surface-card__subtitle">كل السجلات الخام التابعة لهذا العميل داخل صفحة المبيعات الحالية.</p>
+                    </div>
+                    <span class="surface-card__link">عدد السجلات: {{ customer.subscriptions_count }}</span>
+                    {% if has_permission('members_add') %}
+                    <a class="button-add-primary" href="/members/add{{ members_query }}">+ إضافة اشتراك جديد</a>
+                    {% endif %}
+                </div>
+
+                <div class="members-list">
+                    {% for linked_member in customer.subscriptions %}
+                    {% set linked_member_id = linked_member.member_id|default(linked_member.id) %}
+                    <article class="member-card{% if selected_member and linked_member_id == selected_member.id %} member-card--selected{% endif %}">
+                        <div class="member-card__identity">
+                            <div class="member-card__identity-copy">
+                                <div class="member-card__title-row">
+                                    <strong class="member-card__name" title="{{ linked_member.name }}">{{ linked_member.name|replace('غير دافع - ', '') }}</strong>
+                                    <span class="member-card__id">#{{ linked_member.display_id|default(linked_member_id) }}</span>
+                                </div>
+                                <span class="member-card__email" title="{{ linked_member.email }}">{{ linked_member.email }}</span>
+                                <div class="member-card__meta-pills">
+                                    {% if linked_member.record_label %}
+                                    <span class="pill pill--info">{{ linked_member.record_label }}</span>
+                                    {% endif %}
+                                    {% if linked_member.is_trial %}
+                                    <span class="member-card__pill member-card__pill--unpaid">غير دافع</span>
+                                    {% endif %}
+                                    <span class="pill pill--{{ linked_member.status.class_name }}">{{ linked_member.status.label }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">معلومات الخدمة</span>
+                            <strong class="member-card__section-value">{{ linked_member.service_label }}</strong>
+                            {% if linked_member.team_id %}
+                            <a class="member-card__inline-link member-card__section-meta" href="/teams/{{ linked_member.team_id }}?return_to={{ detail_context_url|urlencode }}#selected-team-card">الفريق: {{ linked_member.team_name }}</a>
+                            {% else %}
+                            <span class="member-card__section-meta">{{ linked_member.team_name }}</span>
+                            {% endif %}
+                            {% if linked_member.effective_supplier_id %}
+                            <a class="member-card__inline-link member-card__section-note" href="/suppliers/{{ linked_member.effective_supplier_id }}?return_to={{ detail_context_url|urlencode }}#selected-supplier-card">المورد: {{ linked_member.effective_supplier_name or 'غير محدد' }}</a>
+                            {% else %}
+                            <span class="member-card__section-note">المورد: {{ linked_member.effective_supplier_name or 'غير محدد' }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">معلومات مالية</span>
+                            {% if linked_member.is_trial %}
+                            <strong class="member-card__section-value">غير دافع</strong>
+                            {% else %}
+                            <strong class="member-card__section-value">{{ linked_member.amount|money }}</strong>
+                            {% endif %}
+                            {% if not linked_member.team_id and (linked_member.effective_purchase_cost or 0) > 0 %}
+                            <span class="member-card__section-meta">سعر الشراء: {{ linked_member.effective_purchase_cost|money }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="member-card__section member-card__section--actions">
+                            <span class="member-card__section-label">الإجراءات</span>
+                            <details class="actions-menu member-card__menu" data-smart-menu>
+                                <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="إجراءات السجل"></summary>
+                                <div class="actions-menu__panel">
+                                    <button type="button" class="button-secondary" data-scroll-member-invoices="{{ linked_member_id }}" data-scroll-invoice-number="{{ linked_member.source_invoice_number|default('', true) }}">فاتورة الاشتراك</button>
+                                    {% if has_permission('members_edit') %}
+                                    <a class="button-secondary" href="/members/{{ linked_member_id }}/edit{{ members_query }}">تعديل البيع</a>
+                                    {% endif %}
+                                    {% if has_permission('members_renew') %}
+                                    <a class="button-secondary" href="/members/{{ linked_member_id }}/renew{{ members_query }}">فتح التجديد</a>
+                                    {% endif %}
+                                    {% if has_permission('invoice_resend') %}
+                                    <form method="post" action="/members/{{ linked_member_id }}/resend-invoice{{ members_query }}" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إعادة إرسال الفاتورة...">
+                                        <input type="hidden" name="return_mode" value="view">
+                                        <button type="submit" class="button-secondary">إعادة إرسال الفاتورة</button>
+                                    </form>
+                                    {% endif %}
+                                    {% if has_permission('expiry_notice_resend') %}
+                                    <form method="post" action="/members/{{ linked_member_id }}/send-expiry-reminder{{ members_query }}" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إرسال تنبيه الانتهاء...">
+                                        <input type="hidden" name="return_mode" value="view">
+                                        <button type="submit" class="button-secondary">إعادة إرسال تنبيه الانتهاء</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </details>
+                            <span class="member-card__section-meta">تاريخ البدء: {{ linked_member.joined_at|date_only }}</span>
+                            <span class="member-card__section-note">تاريخ الانتهاء: {{ linked_member.status.ends_at }}</span>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endif %}
+
+            <article class="surface-card" id="member-invoices-card">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">فواتير العميل</h3>
+                        <p class="surface-card__subtitle">كل الفواتير المرتبطة بجميع الاشتراكات والمبيعات التابعة لهذا العميل.</p>
+                    </div>
+                    <div class="member-invoices-head-actions">
+                        <span class="surface-card__link">عدد الفواتير: {{ customer.invoices|length if customer else 0 }}</span>
+                        {% if has_permission('data_export') and customer and customer.invoices %}
+                        <a class="button-secondary button-secondary--compact" href="/members/{{ selected_member.id }}/customer-invoices/export">تصدير</a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="member-invoices-highlight-banner" data-member-invoice-banner hidden aria-live="polite">
+                    <strong data-member-invoice-banner-title></strong>
+                    <span data-member-invoice-banner-copy></span>
+                </div>
+
+                {% if customer and customer.invoices %}
+                <div class="members-list member-invoices-list">
+                    {% for invoice in customer.invoices %}
+                    {% set invoice_summary_label = '' %}
+                    {% set invoice_inline_price = invoice.cost_details_value|default('')|trim %}
+                    {% if not invoice_inline_price and (invoice.team_name|default('')|trim) == 'بدون فريق' %}
+                        {% set invoice_inline_price = invoice.amount_label %}
+                    {% endif %}
+                    {% if invoice.invoice_kind_label == 'فاتورة تجديد' %}
+                        {% set invoice_summary_label = 'تجديد' %}
+                    {% elif invoice.is_current %}
+                        {% if invoice.invoice_kind_label == 'فاتورة تجديد' or invoice.source_label == 'تجديد' %}
+                            {% set invoice_summary_label = 'تجديد' %}
+                        {% elif invoice.invoice_kind_label == 'فاتورة اشتراك' or invoice.source_label == 'بيع' or invoice.source_label == 'إضافة اشتراك' %}
+                            {% set invoice_summary_label = 'اشتراك' %}
+                        {% else %}
+                            {% set invoice_summary_label = 'الأصل' %}
+                        {% endif %}
+                    {% elif invoice.invoice_kind_label == 'إعادة إرسال' or invoice.source_label == 'إعادة إرسال فاتورة' %}
+                        {% set invoice_summary_label = 'أُعيد إرسالها' %}
+                    {% elif invoice.invoice_kind_label == 'فاتورة اشتراك' or invoice.source_label == 'إضافة اشتراك' %}
+                        {% set invoice_summary_label = 'اشتراك' %}
+                    {% elif invoice.source_label and invoice.source_label != 'سجل الفواتير' %}
+                        {% set invoice_summary_label = invoice.source_label %}
+                    {% elif invoice.invoice_kind_label and invoice.invoice_kind_label != 'فاتورة' %}
+                        {% set invoice_summary_label = invoice.invoice_kind_label %}
+                    {% endif %}
+                    <article class="member-card member-invoice-row{% if invoice.is_selected %} member-card--selected{% endif %}" data-member-invoice-card data-member-id="{{ invoice.member_id }}" data-invoice-number="{{ invoice.invoice_number }}">
+                        <div class="member-card__identity">
+                            <div class="member-card__identity-copy">
+                                <div class="member-card__title-row">
+                                    <details class="actions-menu member-card__menu" data-smart-menu style="z-index: 20;">
+                                        <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                                        <div class="actions-menu__panel">
+                                            <button
+                                                type="button"
+                                                class="button-secondary"
+                                                data-open-invoice-modal="1"
+                                                {% if invoice.is_selected and selected_invoice_number %}data-auto-open-invoice-modal="1"{% endif %}
+                                                data-invoice-number="{{ invoice.invoice_number }}"
+                                                data-customer-name="{{ invoice.customer_name }}"
+                                                data-service-label="{{ invoice.service_label }}"
+                                                data-team-name="{{ invoice.team_name }}"
+                                                data-amount-label="{{ invoice.amount_label }}"
+                                                data-payment-method="{{ invoice.payment_method }}"
+                                                data-payment-status-label="{{ invoice.payment_status_label }}"
+                                                data-created-at="{{ invoice.created_at_label }}"
+                                                data-issued-at="{{ invoice.created_at_label }}"
+                                                data-joined-at="{{ invoice.joined_at_label }}"
+                                                data-ends-at="{{ invoice.ends_at_label }}"
+                                                data-status-label="{{ invoice.member_status_label }}"
+                                                data-invoice-kind-label="{{ invoice.invoice_kind_label }}"
+                                            data-cost-details-label="{{ invoice.cost_details_label }}"
+                                            data-cost-details-value="{{ invoice.cost_details_value }}"
+                                            data-file-url="{{ invoice.file_url }}"
+                                            >تفاصيل الفاتورة</button>
+                                            {% if has_permission('invoice_resend') %}
+                                            <form method="post" action="/members/{{ invoice.member_id }}/resend-invoice{{ members_query }}" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إعادة إرسال الفاتورة...">
+                                                <input type="hidden" name="return_mode" value="view">
+                                                <button type="submit" class="button-secondary">إعادة إرسال الفاتورة</button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </details>
+                                    <strong class="member-card__name member-card__name--invoice">{{ invoice.invoice_number }}</strong>
+                                </div>
+                                {% if invoice_summary_label %}
+                                <span class="member-card__email">{{ invoice_summary_label }}</span>
+                                {% endif %}
+                                <div class="member-card__meta-pills">
+                                    <span class="member-card__pill member-card__pill--info member-invoice-match-badge" hidden>فاتورة هذا الاشتراك</span>
+                                    <span class="member-card__pill member-card__pill--money">{{ invoice.amount_label }}</span>
+                                    {% if invoice_inline_price %}
+                                    <span class="member-card__pill member-card__pill--unpaid">{{ invoice_inline_price }}</span>
+                                    {% endif %}
+                                    {% if invoice.source_context_key == 'historical_import' and not invoice.file_url %}
+                                    <span class="member-card__pill member-card__pill--info">تاريخية بدون ملف</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">الخدمة</span>
+                            <strong class="member-card__section-value">{{ invoice.service_label }}</strong>
+                            <span class="member-card__section-meta">{{ invoice.team_name }}</span>
+                            <span class="member-card__section-note">الاشتراك #{{ invoice.member_id }}</span>
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">تاريخ الإصدار</span>
+                            <strong class="member-card__section-value member-card__section-value--mono">{{ invoice.created_at_label }}</strong>
+                        </div>
+
+                        <div class="member-card__section member-card__section--status">
+                            <span class="member-card__section-label">الحالة</span>
+                            <span class="pill pill--{{ invoice.member_status_tone or 'warning' }}">{{ invoice.member_status_label }}</span>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد فواتير محفوظة لهذا العميل حتى الآن.</strong>
+                    <span>ستظهر ملفات الفواتير هنا تلقائيًا عند توفرها.</span>
+                </div>
+                {% endif %}
+            </article>
+        </div>
+    </div>
+</section>
+<script>
+(() => {
+    if (window.__customerDetailInvoiceLinkBound) return;
+    window.__customerDetailInvoiceLinkBound = true;
+    let invoiceHighlightStrongTimer = 0;
+    let invoiceHighlightSoftTimer = 0;
+
+    const clearInvoiceHighlights = () => {
+        window.clearTimeout(invoiceHighlightStrongTimer);
+        window.clearTimeout(invoiceHighlightSoftTimer);
+        document.querySelectorAll("[data-member-invoice-card]").forEach((card) => {
+            card.classList.remove("member-card--invoice-focus", "member-card--invoice-focus-soft");
+            const badge = card.querySelector(".member-invoice-match-badge");
+            if (badge) {
+                badge.hidden = true;
+            }
+        });
+        const banner = document.querySelector("[data-member-invoice-banner]");
+        if (banner) {
+            banner.classList.remove("is-visible");
+            banner.hidden = true;
+        }
+    };
+
+    const alignSmartMenus = () => {
+        document.querySelectorAll("[data-smart-menu]").forEach((menu) => {
+            const panel = menu.querySelector(".actions-menu__panel");
+            const trigger = menu.querySelector(".actions-menu__trigger");
+            if (!panel || !trigger) return;
+            menu.classList.remove("actions-menu--ready");
+            if (!menu.hasAttribute("open")) return;
+
+            panel.style.left = "";
+            panel.style.right = "";
+
+            const triggerRect = trigger.getBoundingClientRect();
+            const viewportPadding = 16;
+            const panelWidth = Math.min(panel.offsetWidth || 240, window.innerWidth - viewportPadding * 2);
+            const contentRoot = menu.closest(".member-editor__main, .page-body, main, .workspace");
+            const contentRect = contentRoot ? contentRoot.getBoundingClientRect() : null;
+            const minX = Math.max(viewportPadding, (contentRect ? contentRect.left : 0) + viewportPadding);
+            const maxX = Math.min(window.innerWidth - viewportPadding, (contentRect ? contentRect.right : window.innerWidth) - viewportPadding);
+            const canOpenLeft = triggerRect.right - panelWidth >= minX;
+            const canOpenRight = triggerRect.left + panelWidth <= maxX;
+
+            if (canOpenLeft || !canOpenRight) {
+                panel.style.right = "0";
+                panel.style.left = "auto";
+            } else {
+                panel.style.left = "0";
+                panel.style.right = "auto";
+            }
+
+            menu.classList.add("actions-menu--ready");
+        });
+    };
+
+    document.addEventListener("click", (event) => {
+        const trigger = event.target.closest("[data-scroll-member-invoices]");
+        if (!trigger) return;
+        event.preventDefault();
+
+        const memberId = String(trigger.getAttribute("data-scroll-member-invoices") || "").trim();
+        const invoiceNumber = String(trigger.getAttribute("data-scroll-invoice-number") || "").trim();
+        if (!memberId && !invoiceNumber) return;
+
+        const invoiceSection = document.getElementById("member-invoices-card");
+        if (!invoiceSection) return;
+
+        const invoiceCards = Array.from(document.querySelectorAll("[data-member-invoice-card]"));
+        let matchedCards = [];
+        if (invoiceNumber) {
+            matchedCards = invoiceCards.filter((card) => String(card.getAttribute("data-invoice-number") || "").trim() === invoiceNumber);
+        }
+        if (!matchedCards.length && memberId) {
+            matchedCards = invoiceCards.filter((card) => String(card.getAttribute("data-member-id") || "").trim() === memberId);
+        }
+        const banner = document.querySelector("[data-member-invoice-banner]");
+        const bannerTitle = banner ? banner.querySelector("[data-member-invoice-banner-title]") : null;
+        const bannerCopy = banner ? banner.querySelector("[data-member-invoice-banner-copy]") : null;
+
+        clearInvoiceHighlights();
+
+        matchedCards.forEach((card) => {
+            card.classList.add("member-card--invoice-focus");
+            const badge = card.querySelector(".member-invoice-match-badge");
+            if (badge) {
+                badge.hidden = false;
+            }
+        });
+
+        if (banner && bannerTitle && bannerCopy && matchedCards.length) {
+            bannerTitle.textContent = "تم الوصول إلى فاتورة هذا السجل";
+            bannerCopy.textContent = invoiceNumber
+                ? `تم تمييز الفاتورة رقم ${invoiceNumber} فقط، وهي الفاتورة المرتبطة بالسجل الذي اخترته.`
+                : "تم تمييز الفاتورة المرتبطة بالسجل الذي اخترته.";
+            banner.hidden = false;
+            banner.classList.add("is-visible");
+        }
+
+        invoiceSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (matchedCards.length) {
+            window.setTimeout(() => {
+                matchedCards[0].scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 220);
+        }
+
+        invoiceHighlightStrongTimer = window.setTimeout(() => {
+            matchedCards.forEach((card) => {
+                card.classList.remove("member-card--invoice-focus");
+                card.classList.add("member-card--invoice-focus-soft");
+            });
+        }, 2400);
+
+        invoiceHighlightSoftTimer = window.setTimeout(() => {
+            matchedCards.forEach((card) => {
+                card.classList.remove("member-card--invoice-focus-soft");
+                const badge = card.querySelector(".member-invoice-match-badge");
+                if (badge) {
+                    badge.hidden = true;
+                }
+            });
+            if (banner) {
+                banner.classList.remove("is-visible");
+                banner.hidden = true;
+            }
+        }, 10000);
+
+        const menu = trigger.closest("details.actions-menu");
+        if (menu) {
+            menu.removeAttribute("open");
+        }
+    });
+
+    document.addEventListener("toggle", (event) => {
+        const menu = event.target;
+        if (!(menu instanceof HTMLDetailsElement) || !menu.matches("[data-smart-menu]")) return;
+        if (!menu.open) {
+            menu.classList.remove("actions-menu--ready");
+            return;
+        }
+        window.requestAnimationFrame(() => {
+            alignSmartMenus();
+        });
+    }, true);
+
+    window.addEventListener("resize", alignSmartMenus);
+})();
+</script>

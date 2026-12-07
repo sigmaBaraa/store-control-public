@@ -1,0 +1,553 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if finance_chart is not defined %}
+    {% set finance_chart = {"labels": [], "sales": [], "renewals": [], "deposits": [], "withdrawals": [], "net": [], "month_label": ""} %}
+{% endif %}
+{% set can_members_view = has_permission('members_view') %}
+{% set can_teams_view = has_permission('teams_view') %}
+{% set can_finance_view = has_permission('finance_view') %}
+{% set can_statistics_view = has_permission('statistics_view') %}
+{% set can_show_dashboard_summary = can_members_view or can_teams_view or can_finance_view or can_statistics_view %}
+{% set current_balance = stats.balance|default(0, true) %}
+{% set unpaid_members_url = '/members?is_trial=unpaid&sort_by=newest#members-list-card' %}
+<style>
+  .dashboard-clickable-card {
+    position: relative;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .dashboard-clickable-card:hover,
+  .dashboard-clickable-card:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
+  .dashboard-clickable-card:focus-visible {
+    outline: 2px solid rgba(99, 102, 241, 0.42);
+    outline-offset: 3px;
+  }
+  .dashboard-clickable-card__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #6366f1;
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+  .dashboard-clickable-card__hint svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+  }
+  .quick-action-chip .dashboard-clickable-card__hint {
+    margin-top: 0.35rem;
+  }
+  .balance-card__subvalue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.45rem;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+  .balance-card__subvalue strong { font-size: 0.98rem; font-weight: 950; }
+  .balance-card__mini-link { color: inherit; text-decoration: none; }
+  .balance-card__mini-link:hover strong,
+  .balance-card__mini-link:focus-visible strong { text-decoration: underline; }
+  .balance-card__unpaid-card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border: 1px solid var(--warning);
+    background: var(--warning-soft);
+    border-radius: 14px;
+    padding: 0.95rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .balance-card__unpaid-card span { display: block; color: var(--ink-muted); font-size: 0.88rem; font-weight: 850; }
+  .balance-card__unpaid-card strong { display: block; margin-top: 0.25rem; font-size: 1.15rem; font-weight: 950; }
+  .balance-card__unpaid-card small { display: block; margin-top: 0.25rem; color: var(--ink-muted); font-size: 0.82rem; font-weight: 750; }
+  .operation-card__footer,
+  .stack-row__footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.55rem;
+  }
+  :root[data-theme="dark"] .dashboard-clickable-card:hover,
+  :root[data-theme="dark"] .dashboard-clickable-card:focus-visible {
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+  }
+  :root[data-theme="dark"] .dashboard-clickable-card__hint {
+    color: #a5b4fc;
+  }
+</style>
+{% if can_show_dashboard_summary %}
+<section class="dashboard-layout">
+    <div class="dashboard-hero">
+        <article class="welcome-card">
+            <div class="welcome-card__layout">
+                <div class="welcome-card__content">
+            <div class="welcome-card__head">
+                <span class="eyebrow">ملخص اليوم</span>
+                <h2>متابعة واضحة لكل ما يهمك اليوم.</h2>
+            </div>
+            <p class="welcome-card__text">
+                راقب المبيعات والتنبيهات والحركة المالية من شاشة سريعة وخفيفة في القراءة.
+            </p>
+
+            <div class="welcome-card__meta">
+                <div>
+                    <span>عدد الفرق</span>
+                    <strong>{{ stats.teams_count }}</strong>
+                </div>
+                <div>
+                    <span>عدد العملاء</span>
+                    <strong>{{ stats.customers_count }}</strong>
+                </div>
+                <div>
+                    <span>عدد المبيعات</span>
+                    <strong>{{ stats.sales_count }}</strong>
+                </div>
+            </div>
+
+                </div>
+
+                <aside class="welcome-card__spotlight" aria-label="dashboard spotlight">
+                    <span class="welcome-card__spotlight-kicker">Live status</span>
+                    <div class="welcome-card__spotlight-value">
+                        <strong>{{ stats.active_count }}</strong>
+                        <span class="welcome-card__spotlight-badge">نشط</span>
+                    </div>
+
+                    <div class="welcome-card__spotlight-list">
+                        <div>
+                            <span>قريب من الانتهاء</span>
+                            <b>{{ stats.ending_soon_count }}</b>
+                        </div>
+                        <div>
+                            <span>تجارب غير مدفوعة</span>
+                            <b>{{ stats.trials_count }}</b>
+                        </div>
+                        <div>
+                            <span>الاشتراكات المنتهية</span>
+                            <b>{{ stats.expired_count }}</b>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <div class="quick-actions-inline">
+                {% for item in quick_actions[:4] %}
+                {% if path_is_accessible(item.path) %}
+                <a
+                    href="{{ item.path }}"
+                    class="quick-action-chip dashboard-clickable-card"
+                >
+                    <strong>{{ item.title }}</strong>
+                </a>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="balance-card" data-balance-card data-balance-amount="{{ current_balance }}">
+            <div class="balance-card__head">
+                <span>الرصيد الحالي</span>
+                <small>بعد المبيعات والتجديدات والتوريدات اليدوية والسحوبات</small>
+            </div>
+            <div class="balance-card__value-row">
+                <strong class="balance-card__value money-value money-value--{{ current_balance|money_tone }}">{{ current_balance|money }}</strong>
+                <span class="balance-alert-badge" data-balance-alert hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 9v4"></path>
+                        <path d="M12 17h.01"></path>
+                        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    </svg>
+                    <span>الرصيد سالب</span>
+                </span>
+            </div>
+
+            <div class="balance-card__insights">
+                <article class="balance-insight">
+                    <span>المبيعات النشطة</span>
+                    <strong>{{ stats.active_count }}</strong>
+                    <small>حالة مستقرة</small>
+                </article>
+                <article class="balance-insight balance-insight--warning">
+                    <span>قريب من الانتهاء</span>
+                    <strong>{{ stats.ending_soon_count }}</strong>
+                    <small>تحتاج متابعة</small>
+                </article>
+            </div>
+
+            <div class="balance-card__stats">
+                {% if can_members_view %}
+                <a class="balance-card__unpaid-card dashboard-clickable-card" href="{{ unpaid_members_url }}" data-preserve-scroll data-live-page>
+                    <span>الرصيد غير المدفوع</span>
+                    <strong class="money-value money-value--warning">{{ stats.unpaid_balance|default(0, true)|money }}</strong>
+                    <small>{{ stats.unpaid_count|default(0, true) }} شخص يحتاج متابعة</small>
+                </a>
+                {% else %}
+                <div class="balance-card__unpaid-card">
+                    <span>الرصيد غير المدفوع</span>
+                    <strong class="money-value money-value--warning">{{ stats.unpaid_balance|default(0, true)|money }}</strong>
+                    <small>{{ stats.unpaid_count|default(0, true) }} شخص يحتاج متابعة</small>
+                </div>
+                {% endif %}
+                <div>
+                    <span>إيرادات المبيعات والتجديدات هذا الشهر</span>
+                    <strong>{{ stats.revenue_this_month|money }}</strong>
+                </div>
+                <div>
+                    <span>صافي هذا الشهر</span>
+                    <strong>{{ stats.net_this_month|money }}</strong>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <section class="dashboard-grid">
+        {% if can_finance_view %}
+        <article class="panel panel--dashboard panel--dashboard-feature panel--activity">
+            <div class="panel-head panel-head--compact">
+                <div>
+                    <h2>أحدث العمليات</h2>
+                    <span>آخر الحركات المالية المسجلة داخل النظام</span>
+                </div>
+                <a href="/withdrawals">كل العمليات</a>
+            </div>
+
+            <div class="operation-cards">
+                {% for item in latest_operations[:5] %}
+                <a href="{{ item.href or '/withdrawals#withdrawals-list-card' }}" class="operation-card operation-card--{{ 'withdrawal' if item.kind == 'withdrawal' else 'deposit' }} dashboard-clickable-card" data-preserve-scroll>
+                    <div class="operation-card__top">
+                        <span class="pill pill--{{ 'warning' if item.kind == 'withdrawal' else 'active' }}">{{ item.kind_label }}</span>
+                        <strong class="operation-card__amount">{{ item.amount|money }}</strong>
+                    </div>
+                    <div class="operation-card__body">
+                        <strong>{{ item.note or "بدون ملاحظة" }}</strong>
+                        <span>{{ item.admin_name or "غير محدد" }}</span>
+                    </div>
+                    <div class="operation-card__meta">
+                        <small>{{ item.created_at|date_only }}</small>
+                    </div>
+                </a>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد عمليات حديثة</strong>
+                    <span>ستظهر هنا آخر الحركات المالية بشكل مختصر وسريع القراءة.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+        {% endif %}
+
+        {% if can_members_view %}
+        <article class="panel panel--dashboard panel--dashboard-feature panel--expiry">
+            <div class="panel-head panel-head--compact">
+                <div>
+                    <h2>الاشتراكات القريبة من الانتهاء</h2>
+                    <span>{{ expiry_reminders|length }} عميل يحتاج متابعة الآن</span>
+                </div>
+                <a href="/members">عرض المبيعات</a>
+            </div>
+
+            <div class="stack-list">
+                {% for member in expiry_reminders %}
+                <a href="/members?selected_member_id={{ member.id }}#selected-member-card" class="stack-row dashboard-clickable-card" data-preserve-scroll>
+                    <div class="stack-row__content">
+                        <strong>{{ member.name }}</strong>
+                        <span>{{ member.service_label }} • {{ member.team_name }}</span>
+                    </div>
+                    <div class="stack-row__meta">
+                        <span class="pill pill--warning">{{ member.status.days_left }} يوم</span>
+                        <small>{{ member.status.ends_at }}</small>
+                    </div>
+                </a>
+                {% else %}
+                <div class="empty-state">
+                    <strong>لا توجد اشتراكات قريبة من الانتهاء</strong>
+                    <span>هذا القسم سيعرض العملاء الذين يحتاجون متابعة قريبة.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+        {% endif %}
+
+        {% if can_statistics_view %}
+        <article class="panel panel--dashboard dashboard-grid__wide">
+            <div class="panel-head panel-head--compact">
+                <div>
+                    <h2>ملخص مالي</h2>
+                    <span>مقارنة سريعة بين هذا الشهر والشهر السابق</span>
+                </div>
+                <a href="/statistics">كل الإحصائيات</a>
+            </div>
+
+            <div class="finance-chart-card">
+                <div class="finance-chart-card__head">
+                    <div class="finance-chart-card__legend">
+                        <span class="chart-legend chart-legend--sales">المبيعات</span>
+                        <span class="chart-legend chart-legend--renewals">التجديدات</span>
+                        <span class="chart-legend chart-legend--deposits">التوريدات اليدوية</span>
+                        <span class="chart-legend chart-legend--withdrawals">السحوبات</span>
+                        <span class="chart-legend chart-legend--net">الصافي</span>
+                    </div>
+                    <small>{{ finance_chart.month_label }}</small>
+                </div>
+                <div class="finance-chart-frame">
+                    <canvas id="dashboard-finance-chart" aria-label="الرسم البياني المالي اليومي" role="img"></canvas>
+                </div>
+            </div>
+
+            <div class="finance-snapshot-grid">
+                <div class="finance-snapshot">
+                    <span>التجديدات</span>
+                    <strong>{{ stats.revenue_this_month|money }}</strong>
+                    <small>السابق {{ stats.revenue_last_month|money }}</small>
+                </div>
+                <div class="finance-snapshot">
+                    <span>التوريدات اليدوية</span>
+                    <strong>{{ stats.deposits_this_month|money }}</strong>
+                    <small>السابق {{ stats.deposits_last_month|money }}</small>
+                </div>
+                <div class="finance-snapshot finance-snapshot--danger">
+                    <span>السحوبات</span>
+                    <strong>{{ stats.withdrawals_this_month|money }}</strong>
+                    <small>السابق {{ stats.withdrawals_last_month|money }}</small>
+                </div>
+            </div>
+
+            <div class="finance-inline">
+                {% if top_service %}
+                <div>
+                    <span>أكثر خدمة مبيعًا</span>
+                    <strong>{{ top_service.label }}</strong>
+                </div>
+                {% endif %}
+                {% if top_revenue_service %}
+                <div>
+                    <span>أعلى خدمة دخلًا</span>
+                    <strong>{{ top_revenue_service.label }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endif %}
+    </section>
+</section>
+{% else %}
+<section class="panel section-shell section-shell--soft">
+    <div class="empty-state">
+        <strong>لوحة التحكم معروضة بوضع محدود</strong>
+        <span>هذا الحساب لا يملك صلاحيات عرض الأقسام التشغيلية الرئيسية، لذا استخدم القائمة الجانبية للوصول إلى الصفحات المسموح بها مباشرة.</span>
+    </div>
+</section>
+{% endif %}
+
+<script id="dashboard-finance-chart-data" type="application/json">{{ finance_chart|tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var canvas = document.getElementById("dashboard-finance-chart");
+    if (!canvas || typeof Chart === "undefined") return;
+
+    var rootStyle = getComputedStyle(document.documentElement);
+    var chartDataNode = document.getElementById("dashboard-finance-chart-data");
+    var currencyCode = {{ currency|default("YER")|tojson }};
+    var rawPayload = {};
+
+    function normaliseDigits(value) {
+        return String(value)
+            .replace(/[٠-٩]/g, function (digit) { return String(digit.charCodeAt(0) - 1632); })
+            .replace(/[۰-۹]/g, function (digit) { return String(digit.charCodeAt(0) - 1776); })
+            .replace(/[٬,\s]/g, "")
+            .replace(/٫/g, ".");
+    }
+
+    function toNumber(value) {
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (value === null || value === undefined || value === "") return 0;
+        var parsed = Number(normaliseDigits(value).replace(/[^\d.+-]/g, ""));
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function normaliseSeries(values, length) {
+        var series = Array.isArray(values) ? values.slice(0, length) : [];
+        while (series.length < length) {
+            series.push(0);
+        }
+        return series.map(toNumber);
+    }
+
+    function formatMoney(value) {
+        var amount = toNumber(value);
+        return currencyCode + " " + new Intl.NumberFormat("en-US", {
+            maximumFractionDigits: amount % 1 === 0 ? 0 : 2
+        }).format(amount);
+    }
+
+    try {
+        rawPayload = chartDataNode ? JSON.parse(chartDataNode.textContent || "{}") : {};
+    } catch (error) {
+        rawPayload = {};
+    }
+
+    var labels = Array.isArray(rawPayload.labels) ? rawPayload.labels.map(function (label) {
+        return String(label || "");
+    }) : [];
+    var longestSeries = Math.max(
+        labels.length,
+        Array.isArray(rawPayload.sales) ? rawPayload.sales.length : 0,
+        Array.isArray(rawPayload.renewals) ? rawPayload.renewals.length : 0,
+        Array.isArray(rawPayload.deposits) ? rawPayload.deposits.length : 0,
+        Array.isArray(rawPayload.withdrawals) ? rawPayload.withdrawals.length : 0,
+        Array.isArray(rawPayload.net) ? rawPayload.net.length : 0
+    );
+    var totalPoints = Math.max(longestSeries, 1);
+
+    labels = labels.slice(0, totalPoints);
+    while (labels.length < totalPoints) {
+        labels.push("");
+    }
+
+    var sales = normaliseSeries(rawPayload.sales, totalPoints);
+    var renewals = normaliseSeries(rawPayload.renewals, totalPoints);
+    var deposits = normaliseSeries(rawPayload.deposits, totalPoints);
+    var withdrawals = normaliseSeries(rawPayload.withdrawals, totalPoints);
+    var net = Array.isArray(rawPayload.net)
+        ? normaliseSeries(rawPayload.net, totalPoints)
+        : renewals.map(function (value, index) {
+            return sales[index] + value + deposits[index] - withdrawals[index];
+        });
+    var chartValues = sales.concat(renewals, deposits, withdrawals, net);
+    var minValue = Math.min.apply(null, chartValues);
+    var maxValue = Math.max.apply(null, chartValues);
+    var yPadding = Math.max(Math.abs(maxValue), Math.abs(minValue), 100) * 0.12;
+
+    var balanceCard = document.querySelector("[data-balance-card]");
+    if (balanceCard) {
+        var balanceAmount = toNumber(balanceCard.getAttribute("data-balance-amount"));
+        var balanceAlert = balanceCard.querySelector("[data-balance-alert]");
+        balanceCard.classList.toggle("balance-card--negative", balanceAmount < 0);
+        balanceCard.classList.toggle("balance-card--positive", balanceAmount > 0);
+        if (balanceAlert) {
+            balanceAlert.hidden = !(balanceAmount < 0);
+        }
+    }
+
+    new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "الصافي",
+                    data: net,
+                    borderColor: "#0f172a",
+                    backgroundColor: "rgba(15, 23, 42, 0.06)",
+                    fill: true,
+                    tension: 0.35,
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: "المبيعات",
+                    data: sales,
+                    borderColor: "#0ea5e9",
+                    backgroundColor: "rgba(14, 165, 233, 0.14)",
+                    fill: false,
+                    tension: 0.35,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: "التجديدات",
+                    data: renewals,
+                    borderColor: "#6366f1",
+                    backgroundColor: "rgba(99, 102, 241, 0.16)",
+                    fill: false,
+                    tension: 0.35,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: "التوريدات اليدوية",
+                    data: deposits,
+                    borderColor: "#10b981",
+                    backgroundColor: "rgba(16, 185, 129, 0.12)",
+                    fill: false,
+                    tension: 0.35,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: "السحوبات",
+                    data: withdrawals,
+                    borderColor: "#f59e0b",
+                    backgroundColor: "rgba(245, 158, 11, 0.1)",
+                    fill: false,
+                    tension: 0.35,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    rtl: true,
+                    backgroundColor: "#0f172a",
+                    titleFont: { family: "Tajawal" },
+                    bodyFont: { family: "Tajawal" },
+                    callbacks: {
+                        label: function (context) {
+                            return context.dataset.label + ": " + formatMoney(context.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        color: rootStyle.getPropertyValue("--ink-muted").trim()
+                    }
+                },
+                y: {
+                    beginAtZero: minValue >= 0,
+                    suggestedMin: minValue < 0 ? minValue - yPadding : 0,
+                    suggestedMax: maxValue + yPadding,
+                    grid: {
+                        color: rootStyle.getPropertyValue("--border").trim()
+                    },
+                    ticks: {
+                        color: rootStyle.getPropertyValue("--ink-muted").trim(),
+                        callback: function (value) {
+                            return formatMoney(value);
+                        }
+                    }
+                }
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

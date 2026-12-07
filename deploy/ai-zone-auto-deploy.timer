@@ -1,0 +1,10 @@
+[Unit]
+Description=Run AI ZONE auto deploy check every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+Unit=ai-zone-auto-deploy.service
+
+[Install]
+WantedBy=timers.target

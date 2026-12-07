@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set can_members_view = has_permission('members_view') %}
+{% set can_members_edit = has_permission('members_edit') %}
+{% set can_members_delete = has_permission('members_delete') %}
+{% set can_invoice_resend = has_permission('invoice_resend') %}
+{% set can_teams_view = has_permission('teams_view') %}
+{% set can_teams_edit = has_permission('teams_edit') %}
+{% set can_teams_delete = has_permission('teams_delete') %}
+<section class="workspace-header page-hero">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">البحث</span>
+        <h2 class="workspace-header__title">ابحث عن أي بيع أو فريق أو فاتورة من مكان واحد.</h2>
+        <p class="workspace-header__subtitle">
+            ابحث بالاسم أو الرقم أو الفاتورة، ثم نفّذ الإجراء المطلوب مباشرة من النتائج.
+        </p>
+    </div>
+</section>
+
+<section class="panel section-shell sticky-filters">
+    <div class="tab-nav">
+        <a href="/search?mode=global&q={{ query }}" class="tab-link {% if search_mode == 'global' %}active{% endif %}">بحث شامل</a>
+        <a href="/search?mode=invoice&q={{ query }}" class="tab-link {% if search_mode == 'invoice' %}active{% endif %}">بحث برقم الفاتورة</a>
+    </div>
+</section>
+
+<section class="panel search-panel section-shell inspector-card search-spotlight">
+    <form method="get" action="/search" class="search-form">
+        <input type="hidden" name="mode" value="{{ search_mode }}">
+        <input type="text" name="q" value="{{ query }}" placeholder="{% if search_mode == 'invoice' %}مثال: INV-210-20260320175037{% else %}اسم عميل، إيميل، رقم بيع، اسم فريق...{% endif %}">
+        <button type="submit">تنفيذ البحث</button>
+    </form>
+    {% if query %}
+    <p class="search-meta">نتائج البحث عن <strong>{{ query }}</strong></p>
+    {% endif %}
+</section>
+
+{% if search_mode == "invoice" %}
+<section class="panel section-shell inspector-card">
+    <div class="panel-head">
+        <div>
+            <h2>نتيجة رقم الفاتورة</h2>
+            <span>سجل بيع واحد مرتبط بالفاتورة عند التطابق</span>
+        </div>
+    </div>
+
+    {% if invoice_result %}
+    <div class="details-grid details-grid--cards">
+        <div><span>العميل</span><strong>{{ invoice_result.name }}</strong></div>
+        <div><span>الإيميل</span><strong>{{ invoice_result.email }}</strong></div>
+        <div><span>الفريق</span><strong>{{ invoice_result.team_name }}</strong></div>
+        <div><span>الخدمة</span><strong>{{ invoice_result.service_label }}</strong></div>
+        <div><span>الانضمام</span><strong>{{ invoice_result.joined_at|date_only }}</strong></div>
+        <div><span>الانتهاء</span><strong>{{ invoice_result.status.ends_at }}</strong></div>
+        <div><span>الحالة</span><strong>{{ invoice_result.status.label }}</strong></div>
+        <div><span>المبلغ</span><strong>{{ invoice_result.amount|money }}</strong></div>
+    </div>
+    <div class="action-row action-row--spaced">
+        {% if can_members_view %}
+        <a class="button-secondary" href="/members?selected_member_id={{ invoice_result.id }}&selected_invoice_number={{ invoice_result.matched_invoice_number or invoice_result.invoice_number }}#customer-invoice-detail-card">عرض العميل</a>
+        {% endif %}
+        {% if can_members_edit %}
+        <a class="button-secondary" href="/members/{{ invoice_result.id }}/edit#member-form-card">تعديل البيع</a>
+        {% endif %}
+        {% if can_invoice_resend %}
+        <form method="post" action="/members/{{ invoice_result.id }}/resend-invoice" class="inline-form" data-live-page-submit="1" data-loading-text="جارٍ إعادة إرسال الفاتورة...">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button type="submit">إعادة إرسال الفاتورة</button>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>لا توجد فاتورة مطابقة</strong>
+        <span>تأكد من رقم الفاتورة كاملًا ثم أعد المحاولة.</span>
+    </div>
+    {% endif %}
+</section>
+{% else %}
+<section class="panel-grid panel-grid--wide">
+    <article class="panel section-shell section-shell--soft" id="members-results-card">
+        <div class="panel-head">
+            <div>
+                <h2>نتائج المبيعات</h2>
+                <span>{{ results.members|length }} نتيجة</span>
+            </div>
+        </div>
+        {% if results.members %}
+        <div class="list-records">
+            {% for member in results.members %}
+            <article class="list-record list-record--primary">
+                <div class="list-record__grid list-record__grid--3">
+                    <div class="list-record__section">
+                        <p class="list-record__eyebrow">البيع</p>
+                        <div class="list-record__identity">
+                            <div class="list-record__avatar">{{ member.name[:1] if member.name else "#" }}</div>
+                            <div class="list-record__title">
+                                <strong>#{{ member.id }} • {{ member.name }}</strong>
+                                <span>{{ member.email }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="list-record__section">
+                        <p class="list-record__eyebrow">الفريق والخدمة</p>
+                        <div class="list-record__stack">
+                            <strong>{{ member.team_name }}</strong>
+                            <span>{{ member.service_label }}</span>
+                        </div>
+                    </div>
+                    <div class="list-record__section">
+                        <p class="list-record__eyebrow">الفاتورة والحالة</p>
+                        <div class="list-record__kv">
+                            <span class="list-record__label">رقم الفاتورة</span>
+                            <strong class="list-record__mono">{{ member.invoice_number }}</strong>
+                        </div>
+                        <div class="list-record__pill-row">
+                            <span class="pill pill--{{ member.status.class_name }}">{{ member.status.label }}</span>
+                        </div>
+                    </div>
+                    <div class="list-record__section list-record__section--status">
+                        <div class="list-record__stack">
+                            <p class="list-record__eyebrow">الإجراءات</p>
+                            <span>يمكنك الانتقال مباشرة إلى بطاقة البيع أو فتح التعديل.</span>
+                        </div>
+                        <div class="list-record__actions">
+                            {% if can_members_view %}
+                            <a class="button-secondary" href="/members?selected_member_id={{ member.id }}#selected-member-card">عرض</a>
+                            {% endif %}
+                            {% if can_members_edit %}
+                            <a class="button-secondary" href="/members/{{ member.id }}/edit#member-form-card">تعديل</a>
+                            {% endif %}
+                            {% if can_members_delete %}
+                            <form method="post" action="/members/{{ member.id }}/delete" class="inline-form" data-live-page-submit="1" data-loading-text="جارٍ حذف البيع..." data-confirm-title="حذف البيع" data-confirm-text="سينقل البيع إلى سلة المحذوفات ويمكن استعادته لاحقًا، لكن الحذف قد يربك المتابعة والفواتير إن كان السجل ما زال مستخدمًا. احذف فقط إذا كان السجل غير مطلوب فعليًا. هل تريد المتابعة؟">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="return_to" value="/search?mode=global&q={{ query }}#members-results-card">
+                                <button type="submit" class="button-danger">حذف</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="compact-empty-state">
+            <strong>لا توجد نتائج مبيعات لهذا البحث.</strong>
+            <span>جرّب اسمًا مختلفًا أو جزءًا من البريد أو رقم الفاتورة للوصول للبيع المطلوب.</span>
+        </div>
+        {% endif %}
+    </article>
+
+    <article class="panel section-shell section-shell--soft" id="teams-results-card">
+        <div class="panel-head">
+            <div>
+                <h2>نتائج الفرق</h2>
+                <span>{{ results.teams|length }} نتيجة</span>
+            </div>
+        </div>
+        {% if results.teams %}
+        <div class="list-records">
+            {% for team in results.teams %}
+            <article class="list-record list-record--primary">
+                <div class="list-record__grid">
+                    <div class="list-record__section">
+                        <p class="list-record__eyebrow">الفريق</p>
+                        <div class="list-record__identity">
+                            <div class="list-record__avatar">{{ team.name[:1] if team.name else "#" }}</div>
+                            <div class="list-record__title">
+                                <strong>#{{ team.id }} • {{ team.name }}</strong>
+                                <span>{{ team.service_label }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="list-record__section">
+                        <p class="list-record__eyebrow">الأعضاء والانتهاء</p>
+                        <div class="list-record__kv">
+                            <span class="list-record__label">عدد الأعضاء</span>
+                            <strong>{{ team.members_count }}</strong>
+                        </div>
+                        <div class="list-record__kv">
+                            <span class="list-record__label">تاريخ الانتهاء</span>
+                            <span>{{ team.ends_at|date_only }}</span>
+                        </div>
+                    </div>
+                    <div class="list-record__section list-record__section--status">
+                        <div class="list-record__stack">
+                            <p class="list-record__eyebrow">الإجراءات</p>
+                            <span>افتح تفاصيل الفريق أو عدّل البيانات مباشرة من هنا.</span>
+                        </div>
+                        <div class="list-record__actions">
+                            {% if can_teams_view %}
+                            <a class="button-secondary" href="/teams/{{ team.id }}#selected-team-card">عرض</a>
+                            {% endif %}
+                            {% if can_teams_edit %}
+                            <a class="button-secondary" href="/teams/{{ team.id }}/edit#team-form-card">تعديل</a>
+                            {% endif %}
+                            {% if can_teams_delete %}
+                            <form method="post" action="/teams/{{ team.id }}/delete" class="inline-form" data-live-page-submit="1" data-loading-text="جارٍ حذف الفريق..." data-confirm-title="حذف الفريق" data-confirm-text="سينقل الفريق وأعضاؤه إلى سلة المحذوفات ويمكن استعادته لاحقًا، لكن هذا قد يوقف المتابعة الطبيعية للأعضاء المرتبطين به. احذف فقط إذا كان الفريق غير مطلوب فعليًا. هل تريد المتابعة؟">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="return_to" value="/search?mode=global&q={{ query }}#teams-results-card">
+                                <button type="submit" class="button-danger">حذف</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="compact-empty-state">
+            <strong>لا توجد نتائج فرق لهذا البحث.</strong>
+            <span>ابحث باسم الفريق أو الخدمة أو جزء من الملاحظات للوصول إلى النتيجة.</span>
+        </div>
+        {% endif %}
+    </article>
+</section>
+{% endif %}
+{% endblock %}

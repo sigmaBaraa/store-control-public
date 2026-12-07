@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="use-guide-page">
+    <section class="workspace-header page-hero">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">دليل الاستخدام</span>
+            <h2 class="workspace-header__title">دليل استخدام سريع حسب المهمة</h2>
+            <p class="workspace-header__subtitle">اختر ما تريد تنفيذه، اقرأ الخطوات المختصرة، ثم انتقل مباشرة إلى الصفحة المناسبة إذا كانت الصلاحية متاحة لك.</p>
+        </div>
+        <div class="workspace-header__actions">
+            <span class="use-guide-count">{{ use_cases_count }} حالة استخدام</span>
+            <a class="button-secondary" href="/use-cases-guide/download/pdf" download>تحميل PDF</a>
+            <a class="button-secondary" href="/use-cases-guide/download/docx" download>تحميل Word</a>
+        </div>
+    </section>
+
+    <section class="surface-card use-guide-filter" aria-label="بحث في دليل الاستخدام">
+        <label class="use-guide-search">
+            <span>بحث سريع</span>
+            <input type="search" id="use-case-search" placeholder="ابحث مثل: إضافة بيع، فاتورة، سحب، صلاحيات" autocomplete="off" data-use-case-search>
+        </label>
+        <p class="surface-card__subtitle" data-use-case-result>يعرض الدليل كل حالات الاستخدام المتاحة.</p>
+    </section>
+
+    {% for section in use_case_sections %}
+    <section class="section-shell use-guide-section" data-use-case-section>
+        <div class="use-guide-section__head">
+            <div>
+                <span class="eyebrow">{{ section.count }} حالات</span>
+                <h3>{{ section.title }}</h3>
+                <p>{{ section.description }}</p>
+            </div>
+        </div>
+
+        <div class="use-case-grid">
+            {% for item in section.cases %}
+            <details class="surface-card use-case-card" data-use-case-card data-search-text="{{ (section.title ~ ' ' ~ item.title ~ ' ' ~ item.when ~ ' ' ~ item.after ~ ' ' ~ (item.steps|join(' ')) ~ ' ' ~ ((item.field_notes or [])|join(' ')))|lower }}">
+                <summary class="use-case-card__summary">
+                    <span class="use-case-card__summary-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                    <span class="use-case-card__summary-copy">
+                        <span class="use-case-card__head">
+                            <span class="use-case-card__title">{{ item.title }}</span>
+                            {% if item.allowed %}
+                            <span class="use-case-status use-case-status--available">متاح</span>
+                            {% else %}
+                            <span class="use-case-status use-case-status--locked">تحتاج صلاحية</span>
+                            {% endif %}
+                        </span>
+                        <span class="use-case-card__when">
+                            <strong>متى تستخدمه؟</strong>
+                            <span>{{ item.when }}</span>
+                        </span>
+                    </span>
+                </summary>
+
+                <div class="use-case-card__content">
+                    {% if item.field_notes %}
+                    <div class="use-case-card__block use-case-card__block--guide">
+                        <strong>شرح الحقول المهمة</strong>
+                        <ul>
+                            {% for note in item.field_notes %}
+                            <li>{{ note }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="use-case-card__block">
+                        <strong>خطوات التنفيذ</strong>
+                        <ol>
+                            {% for step in item.steps %}
+                            <li>{{ step }}</li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+
+                    <div class="use-case-card__block">
+                        <strong>ماذا يحدث بعد التنفيذ؟</strong>
+                        <p>{{ item.after }}</p>
+                    </div>
+
+                    <div class="use-case-card__actions">
+                        {% if item.path and item.allowed %}
+                        <a class="button-add-primary" href="{{ item.path }}">ابدأ الآن</a>
+                        {% elif item.path %}
+                        <span class="use-case-permission-note">تحتاج صلاحية</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    <section class="empty-state use-guide-empty" data-use-case-empty hidden>
+        <strong>لا توجد نتيجة مطابقة</strong>
+        <span>جرّب كلمة أقصر مثل: بيع، فاتورة، مورد، توريد، صلاحية.</span>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    var input = document.querySelector("[data-use-case-search]");
+    if (!input) return;
+    var cards = Array.prototype.slice.call(document.querySelectorAll("[data-use-case-card]"));
+    var sections = Array.prototype.slice.call(document.querySelectorAll("[data-use-case-section]"));
+    var result = document.querySelector("[data-use-case-result]");
+    var empty = document.querySelector("[data-use-case-empty]");
+
+    function normalize(value) {
+        return String(value || "").trim().toLowerCase();
+    }
+
+    function applyFilter() {
+        var query = normalize(input.value);
+        var visibleCount = 0;
+        cards.forEach(function (card) {
+            var text = normalize(card.getAttribute("data-search-text"));
+            var visible = !query || text.indexOf(query) !== -1;
+            card.hidden = !visible;
+            if (visible) visibleCount += 1;
+        });
+        sections.forEach(function (section) {
+            var hasVisibleCard = !!section.querySelector("[data-use-case-card]:not([hidden])");
+            section.hidden = !hasVisibleCard;
+        });
+        if (empty) empty.hidden = visibleCount !== 0;
+        if (result) {
+            result.textContent = query ? ("تم العثور على " + visibleCount + " حالة استخدام.") : "يعرض الدليل كل حالات الاستخدام المتاحة.";
+        }
+    }
+
+    input.addEventListener("input", applyFilter);
+})();
+</script>
+{% endblock %}

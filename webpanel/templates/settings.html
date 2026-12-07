@@ -1,0 +1,1510 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="settings-page">
+{% set general_read_only = is_read_only_settings_tab('general') %}
+{% set notifications_read_only = is_read_only_settings_tab('notifications') %}
+{% set telegram_read_only = is_read_only_settings_tab('telegram') %}
+{% set templates_read_only = is_read_only_settings_tab('templates') %}
+{% set services_read_only = is_read_only_settings_tab('services') %}
+{% set payments_read_only = not has_permission('payment_methods_edit') %}
+{% set contacts_read_only = services_read_only %}
+<section class="workspace-header page-hero">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">إعدادات المتجر</span>
+        <h2 class="workspace-header__title">كل إعدادات المتجر في مساحة واحدة واضحة وسريعة.</h2>
+        <p class="workspace-header__subtitle">
+            عدل الإعدادات الأساسية، راجع حالة الربط، ثم احفظ بدون التنقل بين صفحات كثيرة.
+        </p>
+    </div>
+</section>
+
+{% if (active_tab == 'general' and general_read_only) or (active_tab == 'notifications' and notifications_read_only) or (active_tab == 'telegram' and telegram_read_only) or (active_tab == 'templates' and templates_read_only) or (active_tab == 'services' and services_read_only and payments_read_only and contacts_read_only) %}
+<section class="panel section-shell section-shell--soft">
+    <div class="list-card">
+        <strong>وضع القراءة فقط</strong>
+        <span>يمكنك مراجعة هذه الإعدادات، لكن هذا الحساب لا يملك صلاحية تعديل هذا القسم.</span>
+    </div>
+</section>
+{% endif %}
+
+<section class="panel section-shell sticky-filters">
+    <nav class="tab-nav">
+        <a href="/settings?tab=general" class="tab-link {% if active_tab == 'general' %}active{% endif %}">عام</a>
+        <a href="/settings?tab=notifications" class="tab-link {% if active_tab == 'notifications' %}active{% endif %}">الإشعارات</a>
+        <a href="/settings?tab=telegram" class="tab-link {% if active_tab == 'telegram' %}active{% endif %}">بوت تيليجرام</a>
+        <a href="/settings?tab=templates" class="tab-link {% if active_tab == 'templates' %}active{% endif %}">القوالب</a>
+        <a href="/settings?tab=services" class="tab-link {% if active_tab == 'services' %}active{% endif %}">الخدمات والدفع والتواصل</a>
+    </nav>
+</section>
+
+<style>
+.settings-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.settings-tab-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.settings-tab-layout--stacked {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "intro"
+        "form"
+        "state";
+}
+
+.settings-tab-layout > .settings-tab-intro,
+.settings-tab-layout > .settings-tab-form,
+.settings-tab-layout > .settings-tab-state {
+    min-width: 0;
+}
+
+.settings-tab-layout > .settings-tab-intro {
+    display: grid;
+    gap: 8px;
+}
+
+.settings-tab-layout > .settings-tab-form,
+.settings-tab-layout > .settings-tab-state {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.settings-tab-layout > .settings-tab-form .panel-head,
+.settings-tab-layout > .settings-tab-state .panel-head,
+.settings-tab-layout > .settings-tab-intro .panel-head {
+    margin-bottom: 0;
+}
+
+.settings-tab-layout > .settings-tab-form form,
+.settings-tab-layout > .settings-tab-state form {
+    margin: 0;
+}
+
+.settings-tab-layout .list-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.settings-tab-layout .list-card {
+    min-height: 0;
+    justify-content: center;
+}
+
+.settings-tab-layout .list-card--action {
+    min-height: 0;
+}
+
+.settings-tab-layout .form-grid {
+    gap: 12px;
+}
+
+.settings-tab-layout .form-actions {
+    padding-top: 2px;
+}
+
+.settings-tab-layout .settings-tab-state > .list-card:last-child,
+.settings-tab-layout .settings-tab-form > .list-card:last-child {
+    margin-bottom: 0;
+}
+
+.settings-tab-layout .settings-tab-intro .panel-head span {
+    display: block;
+    max-width: 56ch;
+    line-height: 1.75;
+}
+
+.settings-tab-layout .settings-tab-state > .list-card,
+.settings-tab-layout .settings-tab-state > .template-card {
+    width: 100%;
+}
+
+.settings-inline-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+}
+
+.settings-section-switcher {
+    display: grid;
+    gap: 14px;
+}
+
+.settings-section-switcher-copy {
+    display: grid;
+    gap: 6px;
+}
+
+.settings-section-switcher-copy h2 {
+    margin: 0;
+}
+
+.settings-section-switcher-copy span {
+    color: var(--ink-muted, #94a3b8);
+    line-height: 1.75;
+    max-width: 60ch;
+}
+
+.settings-section-switcher .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 0;
+}
+
+.settings-inline-toggle.is-active {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #6366f1) 45%, transparent);
+}
+
+.settings-toggle-panel {
+    display: none;
+    margin-top: 14px;
+}
+
+.settings-toggle-panel.is-open {
+    display: block;
+}
+
+.settings-collection-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.settings-collection-section {
+    display: grid;
+    gap: 14px;
+}
+
+.settings-collection-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.settings-collection-grid--wide {
+    grid-template-columns: 1fr;
+}
+
+.settings-collection-grid .list-card--action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+}
+
+.settings-collection-grid .list-card--action > div {
+    min-width: 0;
+}
+
+.settings-editable-card {
+    align-content: start;
+}
+
+.settings-item-content {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    position: relative;
+    min-height: 108px;
+    padding-bottom: 50px;
+}
+
+.settings-collection-grid .list-card--action form,
+.settings-collection-grid .list-card--action .table-note {
+    justify-self: end;
+}
+
+.settings-tab-layout .template-card pre {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.settings-tab-layout .inline-form {
+    margin: 0;
+}
+
+.settings-click-edit {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    padding: 0;
+    cursor: pointer;
+    text-align: start;
+    display: block;
+    min-height: 1.6em;
+    line-height: 1.6;
+}
+
+.settings-click-edit:hover,
+.settings-click-edit:focus-visible {
+    color: var(--accent, #6366f1);
+    outline: none;
+}
+
+.settings-item-edit-panel {
+    display: none;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    inset-block-end: 0;
+    pointer-events: none;
+}
+
+.settings-item-edit-panel.is-open {
+    display: block;
+}
+
+.settings-editable-card.is-editing .settings-click-edit {
+    visibility: hidden;
+}
+
+.settings-editable-card.is-editing .settings-collection-actions {
+    align-self: start;
+}
+
+.settings-item-edit-panel .inline-form {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    pointer-events: auto;
+}
+
+.settings-item-edit-panel .form-grid {
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-item-edit-panel .form-actions {
+    justify-content: flex-start;
+    align-items: flex-end;
+    gap: 8px;
+    padding-top: 0;
+    margin-top: auto;
+}
+
+.settings-item-edit-panel label {
+    margin: 0;
+}
+
+.settings-item-edit-panel label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.settings-item-edit-panel input[type="text"] {
+    width: 100%;
+    min-height: 42px;
+}
+
+.settings-inline-icon {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.settings-tab-layout .settings-tab-form > .list-cards,
+.settings-tab-layout .settings-tab-state > .list-cards {
+    margin-top: 0;
+}
+
+@media (min-width: 720px) {
+    .settings-tab-layout .list-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .settings-collection-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .settings-collection-grid--wide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .settings-tab-layout .settings-tab-state > .list-card#account-security-card,
+    .settings-tab-layout .settings-tab-state > .list-card[style*="border-style:dashed"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 1100px) {
+    .settings-tab-layout {
+        grid-template-columns: minmax(0, 1.28fr) minmax(320px, 0.82fr);
+        grid-template-areas:
+            "intro intro"
+            "form state";
+        align-items: start;
+        gap: 14px 16px;
+    }
+
+    .settings-tab-layout > .settings-tab-intro {
+        grid-area: intro;
+    }
+
+    .settings-tab-layout > .settings-tab-form {
+        grid-area: form;
+    }
+
+    .settings-tab-layout > .settings-tab-state {
+        grid-area: state;
+    }
+
+    .settings-tab-layout .list-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .settings-collection-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .settings-tab-layout--stacked {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "intro"
+            "form"
+            "state";
+    }
+
+    .settings-tab-layout--stacked > .settings-tab-intro,
+    .settings-tab-layout--stacked > .settings-tab-form,
+    .settings-tab-layout--stacked > .settings-tab-state {
+        max-width: none;
+    }
+
+    .settings-tab-layout--stacked > .settings-tab-form .form-grid {
+        grid-template-columns: minmax(240px, 1.2fr) auto;
+        align-items: end;
+        gap: 12px 14px;
+    }
+
+    .settings-tab-layout--stacked > .settings-tab-form .form-actions {
+        padding-top: 0;
+        align-self: end;
+    }
+
+    .settings-collection-grid--wide {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .settings-tab-layout > .settings-tab-intro .panel-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .settings-tab-layout > .settings-tab-state .list-card--action {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .settings-tab-layout > .settings-tab-state .list-card--action form,
+    .settings-tab-layout > .settings-tab-state .list-card--action .table-note {
+        justify-self: end;
+    }
+
+    .settings-logo-field {
+        grid-column: 1 / -1;
+        display: grid;
+        gap: 12px;
+        padding: 18px;
+        border-radius: 20px;
+        border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
+        background: color-mix(in srgb, var(--surface) 94%, var(--bg-secondary));
+    }
+
+    .settings-logo-field__label {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .settings-logo-field__row {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 16px;
+        align-items: center;
+    }
+
+    .settings-logo-preview {
+        width: 112px;
+        height: 112px;
+        border-radius: 24px;
+        border: 1px dashed color-mix(in srgb, var(--border) 86%, transparent);
+        background: color-mix(in srgb, var(--surface) 90%, white);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+    }
+
+    .settings-logo-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        padding: 12px;
+    }
+
+    .settings-logo-preview img + .settings-logo-preview__fallback {
+        display: none;
+    }
+
+    .settings-logo-preview__fallback {
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+    }
+
+    .settings-logo-field__copy {
+        display: grid;
+        gap: 8px;
+    }
+
+    .settings-logo-field__copy input[type="file"] {
+        width: 100%;
+    }
+
+    .settings-logo-field__hint {
+        margin: 0;
+        color: var(--ink-muted);
+        font-size: 0.82rem;
+        line-height: 1.7;
+    }
+}
+
+@media (max-width: 719px) {
+    .settings-page {
+        gap: 12px;
+    }
+
+    .settings-tab-layout {
+        gap: 12px;
+    }
+
+    .settings-tab-layout .list-card {
+        min-height: 0;
+    }
+
+    .settings-tab-layout .list-card--action {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .settings-tab-layout .list-card--action form,
+    .settings-tab-layout .list-card--action .table-note {
+        width: 100%;
+    }
+
+    .settings-tab-layout .list-card--action .button-danger,
+    .settings-tab-layout .list-card--action button[type="submit"] {
+        width: 100%;
+    }
+
+    .settings-collection-grid .list-card--action {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-collection-actions {
+        justify-content: stretch;
+    }
+
+    .settings-collection-actions form,
+    .settings-collection-actions button {
+        width: 100%;
+    }
+
+    .settings-collection-grid .list-card--action form,
+    .settings-collection-grid .list-card--action .table-note {
+        justify-self: stretch;
+    }
+}
+</style>
+
+{% if active_tab == "general" %}
+<section class="settings-tab-layout">
+    <article class="panel section-shell section-shell--soft settings-tab-intro">
+        <div class="panel-head">
+            <div>
+                <h2>ملخص سريع</h2>
+                <span>ابدأ بالهوية والقيم الأساسية، ثم راجع الملخص السريع على الجانب.</span>
+            </div>
+        </div>
+    </article>
+    <article class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>هوية المتجر</h2>
+                <span>الإعدادات الأساسية التي يظهر بها المتجر في الويب والبوت والفواتير.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/update" enctype="multipart/form-data" class="form-grid" data-general-settings-form data-current-currency="{{ settings.currency }}" data-current-currency-label="{{ settings.currency_label }}">
+            <input type="hidden" name="tab" value="general">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="currency" value="{{ settings.currency }}" data-current-currency-input>
+            <input type="hidden" name="currency_target" value="" data-currency-target-input>
+            <input type="hidden" name="currency_quote_rate" value="" data-currency-quote-input>
+            <input type="hidden" name="currency_rate_mode" value="" data-currency-rate-mode-input>
+            <fieldset {% if general_read_only %}disabled{% endif %} style="display: contents;">
+            <label><span>اسم المتجر</span><input type="text" name="store_name" value="{{ settings.store_name }}" required></label>
+            <div class="settings-logo-field">
+                <span class="settings-logo-field__label">شعار المتجر</span>
+                <div class="settings-logo-field__row">
+                    <div class="settings-logo-preview">
+                        {% if settings.store_logo_url %}
+                        <img src="{{ settings.store_logo_url }}" alt="شعار {{ settings.store_name }}" onerror="this.remove()">
+                        {% endif %}
+                        <div class="settings-logo-preview__fallback">AI</div>
+                    </div>
+                    <div class="settings-logo-field__copy">
+                        <input type="file" name="store_logo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                        <p class="settings-logo-field__hint">يمكنك رفع شعار PNG أو JPG أو JPEG أو WEBP بحجم يصل إلى 2MB. عند رفع شعار جديد سيتم استبدال الشعار الحالي، وإذا لم يتم رفع أي ملف فسيبقى الشعار الافتراضي مستخدمًا.</p>
+                    </div>
+                </div>
+            </div>
+            <label><span>هاتف التواصل</span><input type="text" name="contact_phone" value="{{ settings.contact_phone }}"></label>
+            <label><span>واتساب التواصل</span><input type="text" name="contact_whatsapp" value="{{ settings.contact_whatsapp }}"></label>
+            <label><span>المنطقة الزمنية</span><input type="text" name="timezone_name" value="{{ settings.timezone_name }}" placeholder="Asia/Aden"></label>
+            <label><span>السعر الافتراضي</span><input type="number" name="default_price" value="{{ settings.default_price }}" step="0.01" min="0" required></label>
+            <label><span>حد أعضاء الفريق</span><input type="number" name="team_max_seats" value="{{ settings.team_max_seats }}" required></label>
+            <label><span>أيام التنبيه</span><input type="number" name="alert_lead_days" value="{{ settings.alert_lead_days }}" required></label>
+            <div class="list-card" style="grid-column:1 / -1; gap:14px;">
+                <div>
+                    <strong>العملة الحالية: {{ settings.currency_label }}</strong>
+                    <span>عند الضغط على أي زر سيطلب منك النظام سعر صرف العملة الجديدة ثم يحول القيم المالية داخل هذا المتجر.</span>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    {% for item in settings.currency_switch_targets %}
+                    <button
+                        type="button"
+                        class="button-secondary"
+                        data-currency-target="{{ item.code }}"
+                        data-currency-label="{{ item.label }}"
+                        data-currency-question="{{ item.question }}"
+                        data-currency-helper="{{ item.helper }}"
+                        data-default-quote="{{ item.quote_to_current }}"
+                        data-rate-mode="{{ item.rate_mode }}"
+                        onclick="window.CurrencySettings && window.CurrencySettings.open(this)"
+                    >
+                        التحويل إلى {{ item.label }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-actions">
+                {% if not general_read_only %}
+                <button type="submit">حفظ إعدادات الهوية</button>
+                {% endif %}
+            </div>
+            </fieldset>
+
+            <div data-currency-modal hidden style="position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:20px; z-index:1200;">
+                <div class="panel section-shell" style="width:min(100%, 460px); margin:0;">
+                    <div class="panel-head">
+                        <div>
+                            <h2>إدخال سعر الصرف</h2>
+                            <span data-currency-modal-question>أدخل سعر الصرف للانتقال إلى العملة الجديدة.</span>
+                        </div>
+                    </div>
+                    <div class="form-grid" style="grid-template-columns:1fr;">
+                        <label>
+                            <span>سعر الصرف</span>
+                            <input type="number" min="0.0001" step="0.0001" inputmode="decimal" data-currency-rate-value placeholder="مثال: 140">
+                        </label>
+                        <p class="settings-currency-modal__help" data-currency-modal-help>
+                            أدخل السعر بهذه الصيغة: كم يساوي 1 من العملة التي تريد التحويل إليها بالعملة الحالية.
+                        </p>
+                        <div data-currency-modal-error style="display:none; color:#b91c1c; font-weight:700;"></div>
+                        <div class="form-actions">
+                            <button type="button" data-currency-cancel onclick="window.CurrencySettings && window.CurrencySettings.close()">إلغاء</button>
+                            <button type="button" data-currency-confirm onclick="window.CurrencySettings && window.CurrencySettings.confirm()">تحويل العملة</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </article>
+
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>ملخص النظام</h2>
+                <span>مؤشرات سريعة عن إعدادات المتجر الحالية والربط المستخدم في التشغيل اليومي.</span>
+            </div>
+        </div>
+        <div class="list-cards">
+            <div class="list-card">
+                <strong>{{ system_info.services_count }}</strong>
+                <span>عدد الخدمات</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.payment_methods_count }}</strong>
+                <span>عدد طرق الدفع</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.users_count }}</strong>
+                <span>عدد المستخدمين</span>
+            </div>
+            <div class="list-card">
+                <strong>{% if system_info.smtp_configured %}جاهز{% else %}غير مكتمل{% endif %}</strong>
+                <span>تهيئة SMTP الحالية</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.sender_name or "-" }}</strong>
+                <span>اسم المرسل المعتمد</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.resolved_sender_email or "-" }}</strong>
+                <span>إيميل المرسل المعتمد</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.resolved_mail_source_label }}</strong>
+                <span>مصدر البريد المعتمد</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.store_timezone }}</strong>
+                <span>المنطقة الزمنية</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ system_info.store_locale_label }}</strong>
+                <span>لغة الواجهة</span>
+            </div>
+        </div>
+        <div class="list-card" id="account-security-card" style="margin-top:16px; gap:16px;">
+            <div>
+                <strong>تغيير كلمة المرور</strong>
+                <span>
+                    {% if force_password_change %}
+                    يجب تحديث كلمة المرور قبل متابعة استخدام اللوحة.
+                    {% else %}
+                    غيّر كلمة المرور من هنا بدون صفحة مستقلة.
+                    {% endif %}
+                </span>
+            </div>
+            {% if force_password_change %}
+            <div class="settings-toggle-panel is-open" id="account-security-panel">
+                <form method="post" action="/account/password" class="form-grid" style="grid-template-columns:1fr; gap:14px;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_to" value="{{ account_password_return_to }}">
+                    <label>
+                        <span>كلمة المرور الجديدة</span>
+                        <input type="password" name="new_password" required autocomplete="new-password">
+                    </label>
+                    <label>
+                        <span>تأكيد كلمة المرور</span>
+                        <input type="password" name="confirm_password" required autocomplete="new-password">
+                    </label>
+                    <div class="form-actions">
+                        <button type="submit">حفظ كلمة المرور</button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <button type="button" class="settings-inline-toggle" data-toggle-target="account-security-panel" aria-expanded="false">
+                تغيير كلمة المرور
+            </button>
+            <div class="settings-toggle-panel" id="account-security-panel">
+                <form method="post" action="/account/password" class="form-grid" style="grid-template-columns:1fr; gap:14px;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_to" value="{{ account_password_return_to }}">
+                    <label>
+                        <span>كلمة المرور الحالية</span>
+                        <input type="password" name="current_password" autocomplete="current-password">
+                    </label>
+                    <label>
+                        <span>كلمة المرور الجديدة</span>
+                        <input type="password" name="new_password" required autocomplete="new-password">
+                    </label>
+                    <label>
+                        <span>تأكيد كلمة المرور</span>
+                        <input type="password" name="confirm_password" required autocomplete="new-password">
+                    </label>
+                    <div class="form-actions">
+                        <button type="submit">حفظ كلمة المرور</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </article>
+</section>
+{% endif %}
+<script>
+function initSettingsPageInteractions() {
+    if (document.body && document.body.dataset.settingsPageInitialized === "1") {
+        return;
+    }
+    if (document.body) {
+        document.body.dataset.settingsPageInitialized = "1";
+    }
+    var toggleButtons = document.querySelectorAll("[data-toggle-target]");
+    function syncOpenSectionInUrl(sectionName) {
+        var url = new URL(window.location.href);
+        if (sectionName) {
+            url.searchParams.set("open_section", sectionName);
+        } else {
+            url.searchParams.delete("open_section");
+        }
+        window.history.replaceState({}, "", url.toString());
+    }
+
+    toggleButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            var targetId = button.getAttribute("data-toggle-target");
+            var panel = targetId ? document.getElementById(targetId) : null;
+            if (!panel) return;
+            var groupName = button.getAttribute("data-toggle-group");
+            if (groupName) {
+                toggleButtons.forEach(function (otherButton) {
+                    if (otherButton === button) return;
+                    if (otherButton.getAttribute("data-toggle-group") !== groupName) return;
+                    var otherTargetId = otherButton.getAttribute("data-toggle-target");
+                    var otherPanel = otherTargetId ? document.getElementById(otherTargetId) : null;
+                    if (!otherPanel) return;
+                    otherPanel.classList.remove("is-open");
+                    otherButton.setAttribute("aria-expanded", "false");
+                    otherButton.classList.remove("is-active");
+                });
+            }
+            var isOpen = panel.classList.toggle("is-open");
+            button.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            button.classList.toggle("is-active", isOpen);
+            if (button.hasAttribute("data-open-section")) {
+                syncOpenSectionInUrl(isOpen ? button.getAttribute("data-open-section") : "");
+            }
+        });
+    });
+
+    var inlineEditTriggers = document.querySelectorAll("[data-inline-edit-trigger]");
+    function closeInlineEdit(trigger) {
+        if (!trigger) return;
+        var targetId = trigger.getAttribute("data-inline-edit-target");
+        var panel = targetId ? document.getElementById(targetId) : null;
+        var card = trigger.closest(".settings-editable-card");
+        if (panel) {
+            panel.classList.remove("is-open");
+        }
+        if (card) {
+            card.classList.remove("is-editing");
+        }
+        trigger.setAttribute("aria-expanded", "false");
+    }
+
+    function openInlineEdit(trigger) {
+        if (!trigger) return;
+        var targetId = trigger.getAttribute("data-inline-edit-target");
+        var panel = targetId ? document.getElementById(targetId) : null;
+        var card = trigger.closest(".settings-editable-card");
+        if (!panel || !card) return;
+        panel.classList.add("is-open");
+        card.classList.add("is-editing");
+        trigger.setAttribute("aria-expanded", "true");
+        var input = panel.querySelector("input[type='text']");
+        if (input) {
+            window.setTimeout(function () {
+                input.focus();
+                input.select();
+            }, 20);
+        }
+    }
+
+    inlineEditTriggers.forEach(function (trigger) {
+        trigger.addEventListener("click", function () {
+            var isExpanded = trigger.getAttribute("aria-expanded") === "true";
+            var groupName = trigger.getAttribute("data-inline-edit-group");
+            if (groupName) {
+                inlineEditTriggers.forEach(function (otherTrigger) {
+                    if (otherTrigger === trigger) return;
+                    if (otherTrigger.getAttribute("data-inline-edit-group") !== groupName) return;
+                    closeInlineEdit(otherTrigger);
+                });
+            }
+            if (isExpanded) {
+                closeInlineEdit(trigger);
+            } else {
+                openInlineEdit(trigger);
+            }
+        });
+    });
+
+    document.querySelectorAll("[data-inline-edit-cancel]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var targetId = button.getAttribute("data-inline-edit-target");
+            var trigger = document.querySelector("[data-inline-edit-trigger][data-inline-edit-target='" + targetId + "']");
+            closeInlineEdit(trigger);
+        });
+    });
+
+    var generalForm = document.querySelector("[data-general-settings-form]");
+    if (!generalForm) return;
+
+    var modal = generalForm.querySelector("[data-currency-modal]");
+    var questionEl = generalForm.querySelector("[data-currency-modal-question]");
+    var helpEl = generalForm.querySelector("[data-currency-modal-help]");
+    var errorEl = generalForm.querySelector("[data-currency-modal-error]");
+    var rateInput = generalForm.querySelector("[data-currency-rate-value]");
+    var targetInput = generalForm.querySelector("[data-currency-target-input]");
+    var quoteInput = generalForm.querySelector("[data-currency-quote-input]");
+    var rateModeInput = generalForm.querySelector("[data-currency-rate-mode-input]");
+    var currentCurrencyInput = generalForm.querySelector("[data-current-currency-input]");
+    var currentCurrencyCode = generalForm.dataset.currentCurrency || "";
+
+    function closeModal() {
+        if (!modal) return;
+        modal.hidden = true;
+        modal.style.display = "none";
+        modal.removeAttribute("data-target-code");
+        if (errorEl) {
+            errorEl.style.display = "none";
+            errorEl.textContent = "";
+        }
+        if (rateInput) {
+            rateInput.value = "";
+        }
+    }
+
+    function openModal(button) {
+        if (!modal || !button) return;
+        modal.hidden = false;
+        modal.style.display = "flex";
+        modal.setAttribute("data-target-code", button.getAttribute("data-currency-target") || "");
+        if (questionEl) {
+            questionEl.textContent = button.getAttribute("data-currency-question") || "أدخل سعر الصرف.";
+        }
+        if (helpEl) {
+            helpEl.textContent = button.getAttribute("data-currency-helper") || "أدخل سعر الصرف المناسب ثم سيحوّل النظام المبالغ المالية داخل هذا المتجر.";
+        }
+        if (targetInput) {
+            targetInput.value = button.getAttribute("data-currency-target") || "";
+        }
+        if (quoteInput) {
+            quoteInput.value = "";
+        }
+        if (rateModeInput) {
+            rateModeInput.value = button.getAttribute("data-rate-mode") || "";
+        }
+        if (rateInput) {
+            rateInput.value = button.getAttribute("data-default-quote") || "";
+            window.setTimeout(function () {
+                rateInput.focus();
+                rateInput.select();
+            }, 25);
+        }
+        if (errorEl) {
+            errorEl.style.display = "none";
+            errorEl.textContent = "";
+        }
+    }
+
+    function confirmModal() {
+        var rawValue = rateInput ? rateInput.value.trim() : "";
+        var parsed = Number(rawValue);
+        if (!rawValue || !isFinite(parsed) || parsed <= 0) {
+            if (errorEl) {
+                errorEl.textContent = "أدخل سعر صرف صحيح أكبر من صفر.";
+                errorEl.style.display = "block";
+            }
+            return;
+        }
+        if (quoteInput) quoteInput.value = rawValue;
+        if (currentCurrencyInput && targetInput) {
+            currentCurrencyInput.value = targetInput.value || currentCurrencyCode;
+        }
+        generalForm.submit();
+    }
+
+    if (modal) {
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    }
+
+    window.CurrencySettings = {
+        open: openModal,
+        close: closeModal,
+        confirm: confirmModal
+    };
+
+    closeModal();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSettingsPageInteractions, { once: true });
+} else {
+    initSettingsPageInteractions();
+}
+</script>
+
+{% if active_tab == "notifications" %}
+<section class="settings-tab-layout settings-tab-layout--stacked">
+    <article class="panel section-shell section-shell--soft settings-tab-intro">
+        <div class="panel-head">
+            <div>
+                <h2>ملخص سريع</h2>
+                <span>راجع حالة البريد أولًا للتأكد من الجاهزية، ثم عدل إعدادات الإرسال من النموذج السفلي.</span>
+            </div>
+        </div>
+    </article>
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>حالة البريد</h2>
+                <span>هذه المعلومات تساعدك على التأكد أن المتجر يرسل من الهوية الصحيحة.</span>
+            </div>
+        </div>
+        <div class="list-cards">
+            <div class="list-card">
+                <strong>{% if settings.email_delivery_ready %}مفعّل{% else %}غير مفعل{% endif %}</strong>
+                <span>{% if not settings.email_enabled %}علامة تفعيل الإرسال البريدي غير مفعلة{% elif not settings.smtp_configured %}بيانات الإرسال غير مكتملة أو البريد العام غير مفعل لهذا المتجر{% else %}الإرسال البريدي جاهز من إعدادات المتجر{% endif %}</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ settings.sender_name or "-" }}</strong>
+                <span>الاسم الظاهر للمرسل</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ settings.resolved_sender_email or "-" }}</strong>
+                <span>البريد الذي ستصدر منه الرسائل</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ settings.resolved_mail_source_label }}</strong>
+                <span>مصدر إعدادات الإرسال الفعلي</span>
+            </div>
+            <div class="list-card">
+                <strong>{{ settings.notification_email or "-" }}</strong>
+                <span>بريد استقبال التنبيهات الإدارية</span>
+            </div>
+        </div>
+    </article>
+    <article class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>إعدادات البريد والتنبيهات</h2>
+                <span>هذه الحقول تتحكم في اسم المرسل، بريد الفواتير، ورسائل التنبيه الصادرة من المتجر.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/update" class="form-grid">
+            <input type="hidden" name="tab" value="notifications">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <fieldset {% if notifications_read_only %}disabled{% endif %} style="display: contents;">
+            <label class="check-row"><input type="checkbox" name="email_enabled" {% if settings.email_enabled %}checked{% endif %}>تفعيل الإرسال البريدي</label>
+            <label><span>إيميل استقبال التنبيهات</span><input type="email" name="notification_email" value="{{ settings.notification_email }}"></label>
+            <label><span>إيميل المرسل</span><input type="email" name="sender_email" value="{{ settings.sender_email }}"></label>
+            <label><span>اسم المرسل</span><input type="text" name="sender_name" value="{{ settings.sender_name }}"></label>
+            <label><span>خادم SMTP</span><input type="text" name="smtp_host" value="{{ settings.smtp_host }}" placeholder="smtp.gmail.com"></label>
+            <label><span>منفذ SMTP</span><input type="text" name="smtp_port" value="{{ settings.smtp_port }}" placeholder="587"></label>
+            <label><span>اسم مستخدم SMTP</span><input type="text" name="smtp_username" value="{{ settings.smtp_username }}"></label>
+            <label><span>كلمة مرور SMTP</span><input type="password" name="smtp_password" placeholder="اتركه فارغًا إذا لم تتغير كلمة المرور"></label>
+            <input type="hidden" name="smtp_use_tls" value="1">
+            <div class="list-card" style="grid-column:1 / -1;">
+                <strong>معلومة سريعة</strong>
+                <span>إذا كان البريد Gmail فاستخدم smtp.gmail.com، وإذا كان بريدًا تجاريًا فاستخدم غالبًا mail.yourdomain.com، واسم مستخدم SMTP يكون غالبًا نفس الإيميل كاملًا. إذا كان البريد Gmail فيلزم استخدام App Password وليس كلمة مرور الحساب العادية، ويتم الحصول عليها بعد تفعيل التحقق بخطوتين من حساب Google ثم الدخول إلى Security > App Passwords ونسخ كلمة المرور المولدة.</span>
+            </div>
+            <label style="grid-column:1 / -1;">
+                <span>ذيل الفاتورة</span>
+                <textarea name="invoice_footer" rows="5">{{ settings.invoice_footer }}</textarea>
+            </label>
+            <div class="form-actions">
+                {% if not notifications_read_only %}
+                <button type="submit">حفظ إعدادات الإشعارات</button>
+                {% endif %}
+            </div>
+            </fieldset>
+        </form>
+    </article>
+</section>
+{% endif %}
+
+{% if active_tab == "telegram" %}
+<section class="settings-tab-layout settings-tab-layout--stacked">
+    <article class="panel section-shell section-shell--soft settings-tab-intro">
+        <div class="panel-head">
+            <div>
+                <h2>ملخص سريع</h2>
+                <span>راجع حالة الربط أولًا، ثم عدّل إعدادات البوت وقائمة المصرح لهم من القسم السفلي.</span>
+            </div>
+        </div>
+    </article>
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>حالة البوت الحالية</h2>
+                <span>ملخص سريع يوضح إذا كان الربط محفوظًا والخدمة تعمل فعليًا.</span>
+            </div>
+        </div>
+        <div class="list-cards">
+            <div class="list-card"><strong>{{ telegram.process_key }}</strong><span>اسم الخدمة المرتبطة</span></div>
+            <div class="list-card"><strong>{{ telegram.service_state_label }}</strong><span>حالة الخدمة</span></div>
+            <div class="list-card"><strong>{{ telegram.service_result }}</strong><span>آخر نتيجة خدمة</span></div>
+            <div class="list-card"><strong>{% if telegram.binding_active %}نشط{% else %}غير نشط{% endif %}</strong><span>حالة الربط داخل المنصة</span></div>
+            <div class="list-card"><strong>{{ telegram.configured_label }}</strong><span>حالة حفظ التوكن</span></div>
+            <div class="list-card"><strong>{{ telegram.bot_username or '-' }}</strong><span>اسم مستخدم البوت</span></div>
+            <div class="list-card"><strong>{{ telegram.bot_name or '-' }}</strong><span>اسم البوت الظاهر</span></div>
+            <div class="list-card"><strong>{{ telegram.token_masked or '-' }}</strong><span>التوكن المحفوظ</span></div>
+            <div class="list-card"><strong>{{ telegram.authorized_ids or '-' }}</strong><span>Telegram IDs المصرح لها</span></div>
+            <div class="list-card"><strong>{{ telegram.secret_path }}</strong><span>ملف التشغيل الداخلي</span></div>
+        </div>
+        <div class="list-card" style="margin-top:16px; border-style:dashed;">
+            <strong>{% if telegram.service_ok and telegram.configured and telegram.binding_active %}البوت جاهز للعمل{% else %}البوت يحتاج مراجعة{% endif %}</strong>
+            <span>
+                {% if telegram.service_ok and telegram.configured and telegram.binding_active %}
+                الخدمة تعمل، والتوكن محفوظ، والربط نشط لهذا المتجر.
+                {% elif not telegram.configured %}
+                لا يوجد توكن محفوظ لهذا المتجر حتى الآن.
+                {% elif not telegram.service_ok %}
+                التوكن محفوظ لكن خدمة البوت ليست في حالة تشغيل سليمة الآن.
+                {% else %}
+                تحقق من ربط البوت داخل المنصة ثم أعد حفظ التوكن.
+                {% endif %}
+            </span>
+            {% if telegram.failure_reason %}
+            <span class="settings-telegram-failure-reason">سبب العطل: {{ telegram.failure_reason }}</span>
+            {% endif %}
+        </div>
+    </article>
+    <article class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>ربط بوت تيليجرام</h2>
+                <span>ألصق توكن البوت الخاص بهذا المتجر فقط، وأضف Telegram ID واحدًا أو أكثر للأشخاص المسموح لهم بدخول البوت.</span>
+            </div>
+        </div>
+        <div class="list-card" style="margin-bottom:16px;">
+            <strong>تنبيه مهم</strong>
+            <span>يجب أن يكون لكل متجر توكن مستقل. الأوامر بالأسفل تسهل إضافة Telegram IDs وحذفها بسرعة.</span>
+        </div>
+        <form method="post" action="/settings/update" class="form-grid" id="telegram-settings-form" data-inline-context>
+            <input type="hidden" name="tab" value="telegram">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="_inline_context" value="#telegram-settings-form">
+            <fieldset {% if telegram_read_only %}disabled{% endif %} style="display: contents;">
+            <label style="grid-column:1 / -1;">
+                <span>Bot Token</span>
+                <input type="password" name="telegram_bot_token" placeholder="ألصق التوكن القادم من BotFather">
+            </label>
+            <label>
+                <span>إضافة Telegram ID</span>
+                <input type="text" name="telegram_authorized_id_add" inputmode="numeric" placeholder="أدخل Telegram ID ثم اضغط حفظ">
+            </label>
+            <label>
+                <span>IDs الحالية</span>
+                <input type="text" value="{{ telegram.authorized_ids or '-' }}" readonly>
+            </label>
+            <div class="form-actions">
+                {% if not telegram_read_only %}
+                <button type="submit">حفظ إعدادات البوت</button>
+                {% endif %}
+            </div>
+            <div class="inline-alert-slot" data-inline-alert-slot></div>
+            </fieldset>
+        </form>
+        <div class="inline-alert-slot" id="telegram-ids-list-alert-slot" data-inline-alert-slot></div>
+        <div class="list-cards" style="margin-top:16px;">
+            {% if settings.telegram_authorized_ids_list %}
+                {% for item in settings.telegram_authorized_ids_list %}
+                <form method="post" action="/settings/telegram-id/remove" class="list-card" id="telegram-id-card-{{ loop.index }}" data-inline-context style="display:flex; gap:12px; align-items:center; justify-content:space-between;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="_inline_context" value="#telegram-ids-list-alert-slot" data-inline-context-fixed="1">
+                    <input type="hidden" name="target_id" value="{{ item }}">
+                    <div>
+                        <strong>{{ item }}</strong>
+                        <span>مصرح له بالدخول إلى بوت هذا المتجر</span>
+                    </div>
+                    {% if not telegram_read_only %}
+                    <button type="submit" class="button-danger">حذف</button>
+                    {% endif %}
+                </form>
+                {% endfor %}
+            {% else %}
+                <div class="list-card">
+                    <strong>لا توجد IDs محفوظة حاليًا</strong>
+                    <span>أضف أول Telegram ID من الحقل الأعلى.</span>
+                </div>
+            {% endif %}
+        </div>
+    </article>
+</section>
+{% endif %}
+
+{% if active_tab == "templates" %}
+<section class="settings-tab-layout">
+    <article class="panel section-shell section-shell--soft settings-tab-intro">
+        <div class="panel-head">
+            <div>
+                <h2>ملخص سريع</h2>
+                <span>خصص نصوص الفاتورة والتذكير من النموذج أولًا، ثم استخدم بطاقة المتغيرات في الأسفل لمعرفة الحقول المتاحة داخل الرسائل.</span>
+            </div>
+        </div>
+    </article>
+    <article class="panel section-shell section-shell--soft settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>قوالب الرسائل</h2>
+                <span>النصوص التي يستخدمها البوت والبريد عند إرسال الفواتير والتنبيهات.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/update" class="form-grid">
+            <input type="hidden" name="tab" value="templates">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <fieldset {% if templates_read_only %}disabled{% endif %} style="display: contents;">
+            <label>
+                <span>قالب الفاتورة</span>
+                <textarea name="invoice_template" rows="12">{{ settings.invoice_template }}</textarea>
+            </label>
+            <label>
+                <span>قالب التذكير</span>
+                <textarea name="reminder_template" rows="12">{{ settings.reminder_template }}</textarea>
+            </label>
+            <div class="form-actions">
+                {% if not templates_read_only %}
+                <button type="submit">حفظ النصوص</button>
+                {% endif %}
+            </div>
+            </fieldset>
+        </form>
+    </article>
+
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>المتغيرات المتاحة</h2>
+                <span>يمكنك استخدام هذه الحقول داخل القوالب.</span>
+            </div>
+        </div>
+        <div class="template-card">
+            <span>متغيرات الفاتورة والتنبيه</span>
+            <pre>{customer_name}
+{store_name}
+{invoice_number}
+{invoice_date}
+{service_label}
+{duration_label}
+{end_date}
+{total_price}
+{team_name}
+{days_left}
+{contact_phone}
+{contact_whatsapp}</pre>
+        </div>
+    </article>
+</section>
+{% endif %}
+
+{% if active_tab == "services" %}
+<section class="settings-tab-layout settings-tab-layout--stacked">
+<article class="panel section-shell section-shell--soft settings-section-switcher">
+    <div class="settings-section-switcher-copy">
+        <h2>الخدمات والدفع والتواصل</h2>
+        <span>اختر القسم الذي تريد مراجعته أو تعديله. ستظهر نفس القوائم الأصلية داخل الصفحة، ويمكنك الضغط على اسم العنصر نفسه لتعديل اسمه.</span>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="settings-inline-toggle {% if open_section == 'services' %}is-active{% endif %}" data-toggle-target="services-section-panel" data-toggle-group="settings-sections" data-open-section="services" aria-expanded="{% if open_section == 'services' %}true{% else %}false{% endif %}">عرض الخدمات</button>
+        <button type="button" class="settings-inline-toggle {% if open_section == 'payments' %}is-active{% endif %}" data-toggle-target="payments-section-panel" data-toggle-group="settings-sections" data-open-section="payments" aria-expanded="{% if open_section == 'payments' %}true{% else %}false{% endif %}">عرض طرق الدفع</button>
+        <button type="button" class="settings-inline-toggle {% if open_section == 'contacts' %}is-active{% endif %}" data-toggle-target="contacts-section-panel" data-toggle-group="settings-sections" data-open-section="contacts" aria-expanded="{% if open_section == 'contacts' %}true{% else %}false{% endif %}">عرض طرق التواصل</button>
+    </div>
+</article>
+
+<section class="settings-toggle-panel {% if open_section == 'services' %}is-open{% endif %}" id="services-section-panel">
+    <section class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>إضافة خدمة</h2>
+                <span>أضف خدمة جديدة أو اضغط على اسم أي خدمة حالية لتعديلها مباشرة.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/services/add" class="form-grid compact-form" id="service-add-form" data-inline-context>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="_inline_context" value="#service-add-form">
+            <input type="hidden" name="tab" value="services">
+            <input type="hidden" name="open_section" value="services">
+            <fieldset {% if services_read_only %}disabled{% endif %} style="display: contents;">
+            <label><span>اسم الخدمة</span><input type="text" name="label" required></label>
+            <label class="check-row"><input type="checkbox" name="is_team_service">خدمة فرق</label>
+            <div class="form-actions">
+                {% if not services_read_only %}
+                <button type="submit">إضافة الخدمة</button>
+                {% endif %}
+            </div>
+            <div class="inline-alert-slot" data-inline-alert-slot></div>
+            </fieldset>
+        </form>
+    </section>
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>الخدمات الحالية</h2>
+                <span>زر الحذف يظهر فقط إذا كانت الخدمة غير مرتبطة بأي سجل، بينما الضغط على الاسم يفتح تعديل الاسم داخل نفس الكرت.</span>
+            </div>
+        </div>
+        <div class="inline-alert-slot" id="services-list-alert-slot" data-inline-alert-slot></div>
+        <div class="settings-collection-grid settings-collection-grid--wide">
+            {% for service in services %}
+                <div class="list-card list-card--action settings-editable-card" id="service-card-{{ service.key }}" data-inline-context>
+                    <div class="settings-item-content">
+                    {% if not services_read_only %}
+                    <button type="button" class="settings-click-edit" data-inline-edit-trigger data-inline-edit-target="service-edit-{{ loop.index }}" data-inline-edit-group="service-edit-group" aria-expanded="false">{{ service.label }}</button>
+                    {% else %}
+                    <strong>{{ service.label }}</strong>
+                    {% endif %}
+                    <span class="settings-item-meta">{% if service.is_team_service %}خدمة فرق{% else %}خدمة فردية{% endif %} • {% if service.is_active %}مفعلة{% else %}موقفة{% endif %} • {% if service.usage_total %}مرتبطة بـ {{ service.usage_total }} سجل{% else %}غير مستخدمة بعد{% endif %}</span>
+                    {% if not services_read_only %}
+                    <div class="settings-item-edit-panel" id="service-edit-{{ loop.index }}">
+                        <form method="post" action="/settings/services/update" class="form-grid compact-form inline-form">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="_inline_context" value="#service-card-{{ service.key }}" data-inline-context-fixed="1">
+                            <input type="hidden" name="service_key" value="{{ service.key }}">
+                            <input type="hidden" name="tab" value="services">
+                            <input type="hidden" name="open_section" value="services">
+                            <label><span>تعديل اسم الخدمة</span><input type="text" name="label" value="{{ service.label }}" required></label>
+                            <div class="form-actions">
+                                <button type="submit" class="settings-inline-icon" aria-label="حفظ الاسم">&#10003;</button>
+                                <button type="button" class="button-secondary settings-inline-icon" data-inline-edit-cancel data-inline-edit-target="service-edit-{{ loop.index }}" aria-label="إلغاء التعديل">&#10005;</button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="settings-collection-actions">
+                    {% if not services_read_only %}
+                        <form method="post" action="/settings/services/toggle" class="inline-form" data-confirm-title="{% if service.is_active %}تعطيل الخدمة{% else %}تفعيل الخدمة{% endif %}" data-confirm-message="{% if service.is_active %}سيتم تعطيل هذه الخدمة ومنع استخدامها في الإضافات الجديدة مع بقاء البيانات القديمة محفوظة.{% else %}سيتم إعادة تفعيل هذه الخدمة لتظهر مجددًا في الإضافات الجديدة.{% endif %}" data-confirm-submit-label="{% if service.is_active %}تأكيد التعطيل{% else %}تأكيد التفعيل{% endif %}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#service-card-{{ service.key }}" data-inline-context-fixed="1">
+                        <input type="hidden" name="service_key" value="{{ service.key }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="services">
+                        <input type="hidden" name="make_active" value="{% if service.is_active %}0{% else %}1{% endif %}">
+                        <button type="submit" class="button-secondary">{% if service.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
+                    </form>
+                    {% endif %}
+                    {% if service.can_delete and not services_read_only %}
+                        <form method="post" action="/settings/services/delete" class="inline-form" data-confirm-title="حذف الخدمة" data-confirm-message="هذه الخدمة غير مستخدمة بعد، وسيتم حذفها نهائيًا من النظام." data-confirm-submit-label="تأكيد الحذف">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#services-list-alert-slot" data-inline-context-fixed="1">
+                        <input type="hidden" name="service_key" value="{{ service.key }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="services">
+                        <button type="submit" class="button-danger">حذف</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="settings-toggle-panel {% if open_section == 'payments' %}is-open{% endif %}" id="payments-section-panel">
+    <section class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>إضافة طريقة دفع</h2>
+                <span>أضف طريقة جديدة أو اضغط على اسم الطريقة الحالية لتعديلها مباشرة.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/payment-methods/add" class="form-grid compact-form" id="payment-add-form" data-inline-context>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="_inline_context" value="#payment-add-form">
+            <input type="hidden" name="tab" value="services">
+            <input type="hidden" name="open_section" value="payments">
+            <fieldset {% if payments_read_only %}disabled{% endif %} style="display: contents;">
+            <label><span>اسم الطريقة</span><input type="text" name="name" required></label>
+            <div class="form-actions">
+                {% if not payments_read_only %}
+                <button type="submit">إضافة طريقة الدفع</button>
+                {% endif %}
+            </div>
+            <div class="inline-alert-slot" data-inline-alert-slot></div>
+            </fieldset>
+        </form>
+    </section>
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>طرق الدفع الحالية</h2>
+                <span>الحذف يظهر فقط للطرق غير المرتبطة، بينما الضغط على الاسم يفتح تعديل الاسم في نفس الكرت.</span>
+            </div>
+        </div>
+        <div class="inline-alert-slot" id="payments-list-alert-slot" data-inline-alert-slot></div>
+        <div class="settings-collection-grid settings-collection-grid--wide">
+            {% for method in payment_methods %}
+                <div class="list-card list-card--action settings-editable-card" id="payment-card-{{ method.inline_key }}" data-inline-context>
+                    <div class="settings-item-content">
+                    {% if not payments_read_only %}
+                    <button type="button" class="settings-click-edit" data-inline-edit-trigger data-inline-edit-target="payment-edit-{{ loop.index }}" data-inline-edit-group="payment-edit-group" aria-expanded="false">{{ method.name }}</button>
+                    {% else %}
+                    <strong>{{ method.name }}</strong>
+                    {% endif %}
+                    <span class="settings-item-meta">{% if method.is_active %}مفعلة{% else %}موقفة{% endif %} • {% if method.usage_total %}مرتبطة بـ {{ method.usage_total }} سجل{% else %}غير مستخدمة بعد{% endif %}</span>
+                    {% if not payments_read_only %}
+                    <div class="settings-item-edit-panel" id="payment-edit-{{ loop.index }}">
+                        <form method="post" action="/settings/payment-methods/update" class="form-grid compact-form inline-form">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="_inline_context" value="#payment-card-{{ method.inline_key }}" data-inline-context-fixed="1">
+                            <input type="hidden" name="current_name" value="{{ method.name }}">
+                            <input type="hidden" name="tab" value="services">
+                            <input type="hidden" name="open_section" value="payments">
+                            <label><span>تعديل اسم الطريقة</span><input type="text" name="name" value="{{ method.name }}" required></label>
+                            <div class="form-actions">
+                                <button type="submit" class="settings-inline-icon" aria-label="حفظ الاسم">&#10003;</button>
+                                <button type="button" class="button-secondary settings-inline-icon" data-inline-edit-cancel data-inline-edit-target="payment-edit-{{ loop.index }}" aria-label="إلغاء التعديل">&#10005;</button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="settings-collection-actions">
+                    {% if not payments_read_only %}
+                        <form method="post" action="/settings/payment-methods/toggle" class="inline-form" data-confirm-title="{% if method.is_active %}تعطيل طريقة الدفع{% else %}تفعيل طريقة الدفع{% endif %}" data-confirm-message="{% if method.is_active %}سيتم تعطيل طريقة الدفع ومنع اختيارها في العمليات الجديدة مع بقاء البيانات القديمة محفوظة.{% else %}سيتم إعادة تفعيل طريقة الدفع لتظهر مجددًا في العمليات الجديدة.{% endif %}" data-confirm-submit-label="{% if method.is_active %}تأكيد التعطيل{% else %}تأكيد التفعيل{% endif %}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#payment-card-{{ method.inline_key }}" data-inline-context-fixed="1">
+                        <input type="hidden" name="method_name" value="{{ method.name }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="payments">
+                        <input type="hidden" name="make_active" value="{% if method.is_active %}0{% else %}1{% endif %}">
+                        <button type="submit" class="button-secondary">{% if method.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
+                    </form>
+                    {% endif %}
+                    {% if method.can_delete and not payments_read_only %}
+                        <form method="post" action="/settings/payment-methods/delete" class="inline-form" data-confirm-title="حذف طريقة الدفع" data-confirm-message="طريقة الدفع هذه غير مستخدمة بعد، وسيتم حذفها نهائيًا من النظام." data-confirm-submit-label="تأكيد الحذف">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#payments-list-alert-slot" data-inline-context-fixed="1">
+                        <input type="hidden" name="method_name" value="{{ method.name }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="payments">
+                        <button type="submit" class="button-danger">حذف</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="settings-toggle-panel {% if open_section == 'contacts' %}is-open{% endif %}" id="contacts-section-panel">
+    <section class="panel section-shell settings-tab-form">
+        <div class="panel-head">
+            <div>
+                <h2>إضافة طريقة تواصل</h2>
+                <span>أضف طريقة جديدة أو اضغط على اسم الطريقة الحالية لتعديلها مباشرة.</span>
+            </div>
+        </div>
+        <form method="post" action="/settings/contact-methods/add" class="form-grid compact-form" id="contact-add-form" data-inline-context>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="_inline_context" value="#contact-add-form">
+            <input type="hidden" name="tab" value="services">
+            <input type="hidden" name="open_section" value="contacts">
+            <fieldset {% if contacts_read_only %}disabled{% endif %} style="display: contents;">
+            <label><span>اسم الطريقة</span><input type="text" name="label" required></label>
+            <div class="form-actions">
+                {% if not contacts_read_only %}
+                <button type="submit">إضافة طريقة التواصل</button>
+                {% endif %}
+            </div>
+            <div class="inline-alert-slot" data-inline-alert-slot></div>
+            </fieldset>
+        </form>
+    </section>
+    <article class="panel inspector-card settings-tab-state">
+        <div class="panel-head">
+            <div>
+                <h2>طرق التواصل الحالية</h2>
+                <span>الحذف يظهر فقط للطرق غير المرتبطة، بينما الضغط على الاسم يفتح تعديل الاسم في نفس الكرت.</span>
+            </div>
+        </div>
+        <div class="inline-alert-slot" id="contacts-list-alert-slot" data-inline-alert-slot></div>
+        <div class="settings-collection-grid settings-collection-grid--wide">
+            {% for method in contact_methods %}
+                <div class="list-card list-card--action settings-editable-card" id="contact-card-{{ method.key }}" data-inline-context>
+                    <div class="settings-item-content">
+                    {% if not contacts_read_only %}
+                    <button type="button" class="settings-click-edit" data-inline-edit-trigger data-inline-edit-target="contact-edit-{{ loop.index }}" data-inline-edit-group="contact-edit-group" aria-expanded="false">{{ method.label }}</button>
+                    {% else %}
+                    <strong>{{ method.label }}</strong>
+                    {% endif %}
+                    <span class="settings-item-meta">{% if method.is_active %}مفعلة{% else %}موقفة{% endif %} • {% if method.usage_total %}مرتبطة بـ {{ method.usage_total }} سجل{% else %}غير مستخدمة بعد{% endif %}</span>
+                    {% if not contacts_read_only %}
+                    <div class="settings-item-edit-panel" id="contact-edit-{{ loop.index }}">
+                        <form method="post" action="/settings/contact-methods/update" class="form-grid compact-form inline-form">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="_inline_context" value="#contact-card-{{ method.key }}" data-inline-context-fixed="1">
+                            <input type="hidden" name="contact_key" value="{{ method.key }}">
+                            <input type="hidden" name="tab" value="services">
+                            <input type="hidden" name="open_section" value="contacts">
+                            <label><span>تعديل اسم الطريقة</span><input type="text" name="label" value="{{ method.label }}" required></label>
+                            <div class="form-actions">
+                                <button type="submit" class="settings-inline-icon" aria-label="حفظ الاسم">&#10003;</button>
+                                <button type="button" class="button-secondary settings-inline-icon" data-inline-edit-cancel data-inline-edit-target="contact-edit-{{ loop.index }}" aria-label="إلغاء التعديل">&#10005;</button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="settings-collection-actions">
+                    {% if not contacts_read_only %}
+                        <form method="post" action="/settings/contact-methods/toggle" class="inline-form" data-confirm-title="{% if method.is_active %}تعطيل طريقة التواصل{% else %}تفعيل طريقة التواصل{% endif %}" data-confirm-message="{% if method.is_active %}سيتم تعطيل طريقة التواصل ومنع اختيارها في العمليات الجديدة مع بقاء البيانات القديمة محفوظة.{% else %}سيتم إعادة تفعيل طريقة التواصل لتظهر مجددًا في العمليات الجديدة.{% endif %}" data-confirm-submit-label="{% if method.is_active %}تأكيد التعطيل{% else %}تأكيد التفعيل{% endif %}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#contact-card-{{ method.key }}" data-inline-context-fixed="1">
+                        <input type="hidden" name="contact_key" value="{{ method.key }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="contacts">
+                        <input type="hidden" name="make_active" value="{% if method.is_active %}0{% else %}1{% endif %}">
+                        <button type="submit" class="button-secondary">{% if method.is_active %}تعطيل{% else %}تفعيل{% endif %}</button>
+                    </form>
+                    {% endif %}
+                    {% if method.can_delete and not contacts_read_only %}
+                        <form method="post" action="/settings/contact-methods/delete" class="inline-form" data-confirm-title="حذف طريقة التواصل" data-confirm-message="طريقة التواصل هذه غير مستخدمة بعد، وسيتم حذفها نهائيًا من النظام." data-confirm-submit-label="تأكيد الحذف">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#contacts-list-alert-slot" data-inline-context-fixed="1">
+                        <input type="hidden" name="contact_key" value="{{ method.key }}">
+                        <input type="hidden" name="tab" value="services">
+                        <input type="hidden" name="open_section" value="contacts">
+                        <button type="submit" class="button-danger">حذف</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+</section>
+{% endif %}
+
+ </div>
+{% endblock %}

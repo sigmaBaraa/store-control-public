@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set can_members_renew = has_permission('members_renew') %}
+<div class="members-page">
+    <section class="workspace-header workspace-header--members">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">إدارة المبيعات</span>
+            <h2 class="workspace-header__title">تجديد البيع</h2>
+            <p class="workspace-header__subtitle">صفحة مستقلة لتجديد الاشتراك تحتوي على حقول التجديد فقط.</p>
+        </div>
+        <div class="workspace-header__actions">
+            <a href="/members{{ members_query }}#members-list-card" class="button-secondary" data-preserve-scroll>العودة إلى المبيعات</a>
+            {% if has_permission('members_edit') %}
+            <a href="/members/{{ member.id }}/edit{{ members_query }}" class="button-secondary">فتح التعديل</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="member-editor" id="member-renew-card">
+        <div class="member-editor__layout member-editor__layout--single">
+            <div class="member-editor__main">
+                <article class="surface-card member-editor__section">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">تجديد اشتراك {{ member.name }}</h3>
+                            <p class="surface-card__subtitle">اختر تاريخ البداية ومدة التجديد والمبلغ وطريقة الدفع ثم احفظ.</p>
+                        </div>
+                    </div>
+
+                    <form method="post" action="/members/{{ member.id }}/renew{{ members_query }}" class="form-grid form-grid--compact" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارٍ تنفيذ التجديد..." data-renewal-calculator data-member-renew-form id="member-renew-form" novalidate>
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="_inline_context" value="#member-renew-form">
+                        <fieldset {% if not can_members_renew %}disabled{% endif %} style="display: contents;">
+                            <div class="form-alert form-alert--error" data-form-error hidden>يرجى تعبئة حقول الفريق والمورد بشكل صحيح.</div>
+                            <label>
+                                <span>الخدمة <em class="required-mark" aria-hidden="true">*</em></span>
+                                <select name="service_hint" data-service-filter="[name='renew_team_id']" required>
+                                    <option value="">اختر الخدمة</option>
+                                    {% for service in service_options if service.is_active %}
+                                    <option value="{{ service.key }}" {% if member.service_key == service.key %}selected{% endif %}>{{ service.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="field-error" data-field-error-for="service_hint"></small>
+                            </label>
+
+                            <label>
+                                <span>الفريق <em class="required-mark" aria-hidden="true">*</em></span>
+                                <select name="renew_team_id" required>
+                                    <option value="">اختر الفريق</option>
+                                    <option value="__other__" {% if not member.team_id %}selected{% endif %}>بدون فريق</option>
+                                    {% for team in teams %}
+                                    <option value="{{ team.id }}" data-service-key="{{ team.service_key }}" {% if member.team_id == team.id %}selected{% endif %}>#{{ team.id }} - {{ team.name }} • {{ team.service_label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="field-error" data-field-error-for="renew_team_id"></small>
+                                <small class="form-helper-text" data-no-team-warning hidden>اختيار "بدون فريق" يجعل تكلفة الشراء والمورد من بيانات هذا التجديد مباشرة.</small>
+                            </label>
+
+                            <label class="member-editor__span-full" data-purchase-cost-field hidden>
+                                <span>سعر الشراء</span>
+                                <input type="number" step="0.01" min="0" name="purchase_cost" value="{% if not member.team_id and member.purchase_cost %}{{ member.purchase_cost }}{% endif %}" placeholder="أدخل سعر الشراء">
+                                <small class="form-helper-text">يظهر عند اختيار بدون فريق.</small>
+                                <small class="field-error" data-field-error-for="purchase_cost"></small>
+                            </label>
+
+                            <label data-supplier-field hidden>
+                                <span>المورد</span>
+                                <select name="supplier_id">
+                                    <option value="">اختر موردا موجودا</option>
+                                    <option value="__new__">مورد جديد</option>
+                                    {% if member.direct_supplier_id and not (supplier_options | selectattr('id', 'equalto', member.direct_supplier_id) | list) %}
+                                    <option value="{{ member.direct_supplier_id }}" selected>{{ member.direct_supplier_name }} (مؤرشف)</option>
+                                    {% endif %}
+                                    {% for supplier in supplier_options %}
+                                    <option value="{{ supplier.id }}" {% if member.direct_supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}{% if supplier.contact_summary and supplier.contact_summary != '-' %} • {{ supplier.contact_summary }}{% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="field-error" data-field-error-for="supplier_id"></small>
+                            </label>
+
+                            <label data-supplier-new-field hidden>
+                                <span>اسم المورد الجديد</span>
+                                <input type="text" name="supplier_name" placeholder="اسم المورد الجديد">
+                                <small class="field-error" data-field-error-for="supplier_name"></small>
+                            </label>
+
+                            <label>
+                                <span>تاريخ بدء التجديد</span>
+                                <input type="date" name="renewal_start_at" value="{{ member.status.ends_at[:10] if member.status.days_left is not none and member.status.days_left > 0 and member.status.ends_at and member.status.ends_at != '-' else today_iso }}">
+                            </label>
+                            <label>
+                                <span>مدة التجديد بالأيام</span>
+                                <input type="number" min="1" max="3650" step="1" name="extra_days" value="30" data-renewal-days-input>
+                            </label>
+                            <label>
+                                <span>تاريخ الانتهاء الجديد</span>
+                                <input type="text" value="" data-renewal-end-preview readonly placeholder="يحسب تلقائيًا">
+                            </label>
+                            <label>
+                                <span>المبلغ</span>
+                                <select name="renew_amount_mode">
+                                    <option value="same">نفس المبلغ</option>
+                                    <option value="custom">مبلغ جديد</option>
+                                </select>
+                            </label>
+                            <label data-renewal-custom-amount-field>
+                                <span>مبلغ التجديد عند الحاجة</span>
+                                <input type="number" step="0.01" min="0" name="renewal_amount" value="{{ member.amount or 0 }}">
+                            </label>
+                            <label data-renewal-payment-method-field>
+                                <span>طريقة الدفع</span>
+                                <select name="renewal_payment_method">
+                                    {% for method in payment_methods %}
+                                    <option value="{{ method }}" {% if member.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <div class="inline-alert-slot member-renew__alert-slot" data-inline-alert-slot></div>
+                            <div class="form-actions">
+                                {% if can_members_renew %}
+                                <button type="submit">تنفيذ التجديد</button>
+                                {% else %}
+                                <span class="surface-card__link">عرض فقط</span>
+                                {% endif %}
+                            </div>
+                        </fieldset>
+                    </form>
+                </article>
+            </div>
+
+            <aside class="member-editor__side">
+                <article class="surface-card member-editor__summary">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">ملخص البيع</h3>
+                            <p class="surface-card__subtitle">مراجعة سريعة قبل تنفيذ التجديد.</p>
+                        </div>
+                    </div>
+                    <div class="entity-summary">
+                        <div>
+                            <span>البيع المحدد</span>
+                            <strong>#{{ member.id }} • {{ member.name }}</strong>
+                        </div>
+                        <div>
+                            <span>الخدمة الحالية</span>
+                            <strong>{{ member.service_label }}</strong>
+                        </div>
+                        <div>
+                            <span>تاريخ الانتهاء الحالي</span>
+                            <strong>{{ member.status.ends_at }}</strong>
+                        </div>
+                    </div>
+                    <div class="details-grid details-grid--cards member-editor__details">
+                        <div><span>الفريق</span><strong>{{ member.team_name }}</strong></div>
+                        <div><span>الفاتورة الحالية</span><strong>{{ member.invoice_number }}</strong></div>
+                        <div><span>المبلغ الحالي</span><strong>{{ member.amount|money }}</strong></div>
+                        <div><span>طريقة الدفع</span><strong>{{ member.payment_method }}</strong></div>
+                    </div>
+                </article>
+            </aside>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    function wireRenewalModeToggle(form) {
+        var modeSelect = form.querySelector('select[name="renew_amount_mode"]');
+        var customAmountField = form.querySelector('[data-renewal-custom-amount-field]');
+        if (!modeSelect || !customAmountField) return;
+
+        function syncMode() {
+            customAmountField.style.display = modeSelect.value === 'custom' ? '' : 'none';
+        }
+
+        modeSelect.addEventListener('change', syncMode);
+        syncMode();
+    }
+
+    function wireRenewalPreview(form) {
+        var startInput = form.querySelector('input[name="renewal_start_at"]');
+        var daysInput = form.querySelector('[data-renewal-days-input]');
+        var previewInput = form.querySelector('[data-renewal-end-preview]');
+        if (!startInput || !daysInput || !previewInput) return;
+
+        function syncPreview() {
+            var rawStart = startInput.value;
+            var days = Number(daysInput.value || 0);
+            if (!rawStart || !Number.isFinite(days) || days <= 0) {
+                previewInput.value = '';
+                return;
+            }
+            var startDate = new Date(rawStart + 'T00:00:00');
+            if (Number.isNaN(startDate.getTime())) {
+                previewInput.value = '';
+                return;
+            }
+            startDate.setDate(startDate.getDate() + Math.max(days, 1) - 1);
+            var year = startDate.getFullYear();
+            var month = String(startDate.getMonth() + 1).padStart(2, '0');
+            var day = String(startDate.getDate()).padStart(2, '0');
+            previewInput.value = year + '-' + month + '-' + day;
+        }
+
+        startInput.addEventListener('input', syncPreview);
+        daysInput.addEventListener('input', syncPreview);
+        syncPreview();
+    }
+
+    function setRenewFieldError(form, name, message) {
+        var input = form.querySelector('[name="' + name + '"]');
+        var error = form.querySelector('[data-field-error-for="' + name + '"]');
+        if (input) {
+            input.classList.toggle("is-invalid", !!message);
+            input.setCustomValidity(message || "");
+        }
+        if (error) {
+            error.textContent = message || "";
+        }
+    }
+
+    function wireRenewalTeamPurchaseToggle(form) {
+        var teamSelect = form.querySelector('select[name="renew_team_id"]');
+        var serviceSelect = form.querySelector('select[name="service_hint"]');
+        var warningNode = form.querySelector('[data-no-team-warning]');
+        var purchaseCostField = form.querySelector('[data-purchase-cost-field]');
+        var purchaseCostInput = form.querySelector('input[name="purchase_cost"]');
+        var supplierFields = form.querySelectorAll('[data-supplier-field]');
+        var supplierNewField = form.querySelector('[data-supplier-new-field]');
+        var supplierSelect = form.querySelector('select[name="supplier_id"]');
+        var supplierNameInput = form.querySelector('input[name="supplier_name"]');
+        var formError = form.querySelector('[data-form-error]');
+        if (!teamSelect) return;
+
+        function syncState() {
+            var noTeam = teamSelect.value === "__other__";
+            var newSupplier = noTeam && supplierSelect && supplierSelect.value === "__new__";
+            if (warningNode) warningNode.hidden = !noTeam;
+            if (purchaseCostField) {
+                purchaseCostField.hidden = !noTeam;
+                purchaseCostField.style.display = noTeam ? "grid" : "none";
+            }
+            supplierFields.forEach(function (field) {
+                field.hidden = !noTeam;
+                field.style.display = noTeam ? "grid" : "none";
+            });
+            if (supplierNewField) {
+                supplierNewField.hidden = !newSupplier;
+                supplierNewField.style.display = newSupplier ? "grid" : "none";
+            }
+            if (purchaseCostInput) {
+                purchaseCostInput.disabled = !noTeam;
+                purchaseCostInput.required = noTeam;
+                if (!noTeam) purchaseCostInput.value = "";
+            }
+            if (supplierSelect) {
+                supplierSelect.disabled = !noTeam;
+                supplierSelect.required = noTeam;
+                if (!noTeam) supplierSelect.value = "";
+            }
+            if (supplierNameInput) {
+                supplierNameInput.disabled = !newSupplier;
+                supplierNameInput.required = !!newSupplier;
+                if (!newSupplier) supplierNameInput.value = "";
+            }
+            if (formError) formError.hidden = true;
+            ["service_hint", "renew_team_id", "purchase_cost", "supplier_id", "supplier_name"].forEach(function (name) {
+                setRenewFieldError(form, name, "");
+            });
+        }
+
+        function validateRenewalFields(event) {
+            var firstInvalid = null;
+            var valid = true;
+            var noTeam = teamSelect.value === "__other__";
+            if (serviceSelect && !serviceSelect.value) {
+                valid = false;
+                firstInvalid = firstInvalid || serviceSelect;
+                setRenewFieldError(form, "service_hint", "اختر الخدمة.");
+            }
+            if (!teamSelect.value) {
+                valid = false;
+                firstInvalid = firstInvalid || teamSelect;
+                setRenewFieldError(form, "renew_team_id", "اختر الفريق.");
+            }
+            if (noTeam && purchaseCostInput && !purchaseCostInput.value.trim()) {
+                valid = false;
+                firstInvalid = firstInvalid || purchaseCostInput;
+                setRenewFieldError(form, "purchase_cost", "أدخل سعر الشراء.");
+            }
+            if (noTeam && supplierSelect && !supplierSelect.value) {
+                valid = false;
+                firstInvalid = firstInvalid || supplierSelect;
+                setRenewFieldError(form, "supplier_id", "اختر المورد.");
+            }
+            if (noTeam && supplierSelect && supplierSelect.value === "__new__" && supplierNameInput && !supplierNameInput.value.trim()) {
+                valid = false;
+                firstInvalid = firstInvalid || supplierNameInput;
+                setRenewFieldError(form, "supplier_name", "أدخل اسم المورد الجديد.");
+            }
+            if (!valid) {
+                event.preventDefault();
+                if (formError) formError.hidden = false;
+                if (firstInvalid && typeof firstInvalid.focus === "function") firstInvalid.focus();
+            }
+        }
+
+        teamSelect.addEventListener("change", syncState);
+        if (supplierSelect) supplierSelect.addEventListener("change", syncState);
+        if (serviceSelect) serviceSelect.addEventListener("change", syncState);
+        form.addEventListener("submit", validateRenewalFields);
+        syncState();
+    }
+
+    function init() {
+        document.querySelectorAll('#member-renew-card form').forEach(function (form) {
+            wireRenewalModeToggle(form);
+            wireRenewalPreview(form);
+            wireRenewalTeamPurchaseToggle(form);
+        });
+    }
+
+    init();
+    document.addEventListener('panel:content-replaced', init);
+})();
+</script>
+{% endblock %}

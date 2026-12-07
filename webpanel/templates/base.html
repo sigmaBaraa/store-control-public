@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} | {{ store_name }}</title>
+    <meta name="color-scheme" content="light dark">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <script>
+    (function () {
+        function csrfToken() {
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute('content') || '' : '';
+        }
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || form.tagName !== 'FORM') return;
+            if (typeof window.ensureInlineContextField === "function") {
+                window.ensureInlineContextField(form);
+            }
+            var method = (form.getAttribute('method') || 'get').toUpperCase();
+            if (method === 'GET') return;
+            if (form.querySelector('input[name="_csrf_token"]')) return;
+
+            var token = csrfToken();
+            if (!token) return;
+
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf_token';
+            input.value = token;
+            form.appendChild(input);
+        }, true);
+    })();
+
+    (function() {
+        try {
+            var theme = localStorage.getItem('theme') || 'light';
+            var root = document.documentElement;
+            root.setAttribute('data-theme', theme);
+            root.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
+            root.style.backgroundColor = theme === 'dark' ? '#0c0f17' : '#f8f9fb';
+        } catch (error) {
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.style.colorScheme = 'light';
+            document.documentElement.style.backgroundColor = '#f8f9fb';
+        }
+    })();
+    </script>
+    <meta name="description" content="لوحة إدارة الاشتراكات والفواتير - {{ store_name }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v={{ ui_asset_version }}">
+</head>
+<body class="font-ui">
+    {% if current_user %}
+    <div class="app-shell">
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-mark {% if store_logo_url %}brand-mark--image{% endif %}">
+                    {% if store_logo_url %}
+                    <img src="{{ store_logo_url }}" alt="شعار {{ store_name }}" onerror="this.parentElement.classList.remove('brand-mark--image'); this.remove(); this.parentElement.textContent='AI';">
+                    {% else %}
+                    AI
+                    {% endif %}
+                </div>
+                <div class="brand-copy">
+                    <strong>{{ store_name }}</strong>
+                    <span>إدارة الاشتراكات</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                {% for item in nav_items %}
+                <a href="{{ item.path }}" class="sidebar-link {% if item.is_active %}active{% endif %}">
+                    <span class="sidebar-link__icon">
+                        {% if item.path == '/' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        {% elif item.path == '/use-cases-guide' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+                        {% elif item.path == '/members' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        {% elif item.path == '/suppliers' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3.83a2 2 0 0 0-1.41-.59H4a2 2 0 0 0-2 2v5.59a2 2 0 0 0 .59 1.41l9.58 9.59a2 2 0 0 0 2.83 0l5.59-5.59a2 2 0 0 0 0-2.83z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                        {% elif item.path == '/teams' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        {% elif item.path == '/withdrawals' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        {% elif item.path == '/search' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        {% elif item.path == '/statistics' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        {% elif item.path == '/settings' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        {% elif item.path == '/users' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        {% elif item.path == '/trash' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        {% elif item.path == '/activity' %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        {% else %}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>
+                        {% endif %}
+                    </span>
+                    <span class="sidebar-link__text">{{ item.title }}</span>
+                </a>
+                {% endfor %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-footer__row">
+                    <span>المستخدم</span>
+                    <strong>{{ current_user }}</strong>
+                </div>
+                <div class="sidebar-footer__row">
+                    <span>العملة</span>
+                    <strong>{{ currency }}</strong>
+                </div>
+                <a class="sidebar-logout" href="{{ logout_path or '/logout' }}">تسجيل الخروج</a>
+            </div>
+        </aside>
+        <button type="button" class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="فتح القائمة" aria-expanded="false" aria-controls="app-sidebar">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+        <main class="workspace">
+            <header class="topbar">
+                <div class="topbar-heading">
+                    <div class="topbar-heading__identity">
+                        <div class="topbar-store-mark {% if store_logo_url %}topbar-store-mark--image{% endif %}">
+                            {% if store_logo_url %}
+                            <img src="{{ store_logo_url }}" alt="شعار {{ store_name }}" onerror="this.parentElement.classList.remove('topbar-store-mark--image'); this.remove(); this.parentElement.textContent='AI';">
+                            {% else %}
+                            AI
+                            {% endif %}
+                        </div>
+                        <div class="topbar-heading__copy">
+                            <span class="topbar-kicker">{{ topbar_kicker or store_name }}</span>
+                            <h1>{{ page_title }}</h1>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topbar-tools">
+                    {% if can_view_notifications %}
+                    <a href="/notifications" class="topbar-chip topbar-chip--notify topbar-chip--icon" title="الإشعارات">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span>الإشعارات</span>
+                        {% if notifications_count %}
+                        <b>{{ notifications_count }}</b>
+                        {% endif %}
+                    </a>
+                    {% endif %}
+
+                    <div class="topbar-actions">
+                        {% if top_search_path %}
+                        <a href="{{ top_search_path }}" class="button-secondary topbar-action-link" title="الانتقال إلى صفحة البحث">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <span>البحث</span>
+                        </a>
+                        {% endif %}
+
+                        <div class="topbar-controls">
+                            <button type="button" class="control-btn control-btn--lang" id="lang-toggle" title="تبديل اتجاه الواجهة" aria-label="تبديل اتجاه الواجهة">AR</button>
+                            <button type="button" class="control-btn" id="theme-toggle" title="تبديل الوضع" aria-label="Toggle dark mode">
+                                <span id="theme-icon">
+                                    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+    {% else %}
+    <main class="login-shell">
+    {% endif %}
+
+            <section class="page-body {% if not current_user %}page-body--login{% endif %}">
+                {% if flash_message %}
+                <script id="inline-flash-payload" type="application/json">{{ flash_message|tojson }}</script>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </section>
+
+            {% if current_user %}
+            <dialog class="app-dialog app-dialog--wide" id="remote-action-dialog">
+                <div class="remote-dialog-shell">
+                    <div class="remote-dialog-shell__header">
+                        <button type="button" class="dialog-close-button remote-dialog-shell__close" data-close-dialog aria-label="إغلاق">&times;</button>
+                    </div>
+                    <div class="remote-dialog-loader" id="remote-dialog-loader" hidden>
+                        <span class="spinner spinner--lg"></span>
+                        <strong>جارِ تحميل النموذج...</strong>
+                        <small>نجهز لك النموذج داخل نافذة سريعة في منتصف الشاشة.</small>
+                    </div>
+                    <div id="remote-action-dialog-content"></div>
+                </div>
+            </dialog>
+
+            <dialog class="app-dialog app-dialog--confirm" id="confirm-action-dialog">
+                <article class="surface-card surface-card--modal surface-card--confirm">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title" id="confirm-action-title">تأكيد العملية</h3>
+                        </div>
+                    </div>
+                    <div class="confirm-dialog__body">
+                        <p class="surface-card__subtitle" id="confirm-action-text">هل أنت متأكد من المتابعة؟</p>
+                    </div>
+                    <div class="form-actions form-actions--modal" id="confirm-action-controls">
+                        <button type="button" class="button-secondary" id="confirm-action-cancel" data-close-dialog>إلغاء</button>
+                        <button type="button" class="button-danger" id="confirm-action-alt-submit" hidden>تأكيد</button>
+                        <button type="button" class="button-danger" id="confirm-action-submit">تأكيد</button>
+                    </div>
+                </article>
+            </dialog>
+            {% endif %}
+
+    {% if current_user %}
+        </main>
+    </div>
+    {% else %}
+    </main>
+    {% endif %}
+
+    <script>
+
+    /* Utility Scripts ───────────────────────────────────── */
+    (function () {
+        function shouldUseNonModalDialogs() {
+            return window.matchMedia("(max-width: 980px), (pointer: coarse)").matches;
+        }
+
+        function openDialogById(dialogId) {
+            var dialog = document.getElementById(dialogId);
+            if (!dialog) return;
+            if (shouldUseNonModalDialogs() && typeof dialog.show === "function") {
+                if (!dialog.open) dialog.show();
+            } else if (typeof dialog.showModal === "function") {
+                if (!dialog.open) dialog.showModal();
+            } else {
+                dialog.setAttribute("open", "open");
+            }
+        }
+
+        function closeDialog(dialog) {
+            if (!dialog) return;
+            if (typeof dialog.close === "function") {
+                dialog.close();
+            } else {
+                dialog.removeAttribute("open");
+                window.setTimeout(cleanupTransientUiState, 0);
+            }
+        }
+
+        function cleanupTransientUiState() {
+            if (document.documentElement.dataset.panelSyncingPage === "1") return;
+            document.documentElement.classList.remove("filter-drawer-open", "mobile-filter-open", "nav-open");
+
+            document.querySelectorAll("[data-filter-drawer-shell]").forEach(function (shell) {
+                shell.classList.remove("is-active");
+                shell.hidden = true;
+            });
+
+            document.querySelectorAll("[data-filter-drawer]").forEach(function (drawer) {
+                drawer.setAttribute("aria-hidden", "true");
+            });
+
+            document.querySelectorAll("[data-filter-drawer-open]").forEach(function (trigger) {
+                trigger.setAttribute("aria-expanded", "false");
+            });
+
+            document.querySelectorAll("[data-mobile-filter-detached='1']").forEach(function (panel) {
+                panel.remove();
+            });
+
+            var navToggle = document.getElementById("mobile-nav-toggle");
+            if (navToggle) {
+                navToggle.setAttribute("aria-expanded", "false");
+            }
+
+            var sidebarBackdrop = document.getElementById("sidebar-backdrop");
+            if (sidebarBackdrop) {
+                sidebarBackdrop.hidden = true;
+            }
+
+            document.querySelectorAll("dialog.app-dialog[open]").forEach(function (dialog) {
+                closeDialog(dialog);
+            });
+        }
+
+        function activateHashTarget(hashValue) {
+            if (!hashValue) return;
+            var target = document.querySelector(hashValue);
+            if (!target) return;
+            var details = target.tagName === "DETAILS" ? target : target.closest("details");
+            if (details) {
+                details.open = true;
+            }
+            var dialog = target.closest("dialog.app-dialog");
+            if (dialog) {
+                if (shouldUseNonModalDialogs() && typeof dialog.show === "function") {
+                    if (!dialog.open) dialog.show();
+                } else if (typeof dialog.showModal === "function") {
+                    if (!dialog.open) dialog.showModal();
+                } else {
+                    dialog.setAttribute("open", "open");
+                }
+            }
+            window.requestAnimationFrame(function () {
+                var prefersInstantScroll = window.matchMedia("(max-width: 980px)").matches;
+                target.scrollIntoView({ behavior: prefersInstantScroll ? "auto" : "smooth", block: "start" });
+            });
+        }
+
+        document.addEventListener("click", function (event) {
+            var inlinePanelToggle = event.target.closest("[data-inline-panel-toggle]");
+            if (inlinePanelToggle && inlinePanelToggle.dataset.inlinePanelBound !== "1") {
+                var inlinePanelId = inlinePanelToggle.getAttribute("data-inline-panel-toggle");
+                var inlinePanel = inlinePanelId ? document.getElementById(inlinePanelId) : null;
+                if (inlinePanel) {
+                    var nextExpanded = inlinePanel.hidden;
+                    inlinePanel.hidden = !nextExpanded;
+                    inlinePanelToggle.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
+                }
+            }
+
+            var opener = event.target.closest("[data-open-dialog]");
+            if (opener) {
+                event.preventDefault();
+                openDialogById(opener.getAttribute("data-open-dialog"));
+                return;
+            }
+
+            var closer = event.target.closest("[data-close-dialog]");
+            if (closer) {
+                event.preventDefault();
+                closeDialog(closer.closest("dialog"));
+            }
+        });
+
+        document.querySelectorAll("dialog.app-dialog").forEach(function (dialog) {
+            dialog.addEventListener("click", function (event) {
+                if (dialog.hasAttribute("data-static-backdrop")) {
+                    return;
+                }
+                var rect = dialog.getBoundingClientRect();
+                var inside =
+                    rect.top <= event.clientY &&
+                    event.clientY <= rect.top + rect.height &&
+                    rect.left <= event.clientX &&
+                    event.clientX <= rect.left + rect.width;
+                if (!inside) {
+                    closeDialog(dialog);
+                }
+            });
+
+            dialog.addEventListener("close", cleanupTransientUiState);
+            dialog.addEventListener("cancel", function () {
+                window.setTimeout(cleanupTransientUiState, 0);
+            });
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape") return;
+            var activeDialog = document.querySelector("dialog.app-dialog[open]");
+            if (activeDialog) closeDialog(activeDialog);
+        });
+
+        window.addEventListener("load", function () {
+            activateHashTarget(window.location.hash);
+        });
+
+        window.PanelUI = window.PanelUI || {};
+        window.PanelUI.openDialogById = openDialogById;
+        window.PanelUI.closeDialog = closeDialog;
+        window.PanelUI.cleanupTransientUiState = cleanupTransientUiState;
+        window.PanelUI.activateHashTarget = activateHashTarget;
+    })();
+
+    (function () {
+        function positionActionMenu(menu) {
+            if (!menu || !menu.open) return;
+            var trigger = menu.querySelector(".actions-menu__trigger");
+            var panel = menu.querySelector(".actions-menu__panel");
+            if (!trigger || !panel) return;
+
+            menu.classList.remove("actions-menu--ready");
+
+            var triggerRect = trigger.getBoundingClientRect();
+            var viewportPadding = 12;
+            var panelWidth = Math.min(panel.offsetWidth || 240, window.innerWidth - viewportPadding * 2);
+            var contentRoot = menu.closest(".member-editor__main, .members-list-layout__main, .page-body, main, .workspace");
+            var contentRect = contentRoot ? contentRoot.getBoundingClientRect() : null;
+            var minX = Math.max(viewportPadding, (contentRect ? contentRect.left : 0) + viewportPadding);
+            var maxX = Math.min(window.innerWidth - viewportPadding, (contentRect ? contentRect.right : window.innerWidth) - viewportPadding);
+            var canOpenLeft = triggerRect.right - panelWidth >= minX;
+            var canOpenRight = triggerRect.left + panelWidth <= maxX;
+
+            panel.style.left = "";
+            panel.style.right = "";
+            panel.style.top = "";
+
+            if (canOpenLeft || !canOpenRight) {
+                panel.style.right = "0";
+                panel.style.left = "auto";
+            } else {
+                panel.style.left = "0";
+                panel.style.right = "auto";
+            }
+
+            menu.classList.add("actions-menu--ready");
+            panel.classList.add("actions-menu__panel--ready");
+        }
+
+        function cleanupActionMenu(menu) {
+            if (!menu) return;
+            menu.classList.remove("actions-menu--ready");
+            var panel = menu.querySelector(".actions-menu__panel");
+            if (!panel) return;
+            panel.classList.remove("actions-menu__panel--ready");
+            panel.style.left = "";
+            panel.style.top = "";
+            panel.style.right = "";
+        }
+
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest(".actions-menu__trigger");
+            if (!trigger) return;
+            var menu = trigger.closest(".actions-menu");
+            if (!menu) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            var shouldOpen = !menu.open;
+            document.querySelectorAll(".actions-menu[open]").forEach(function (otherMenu) {
+                if (otherMenu !== menu) {
+                    otherMenu.removeAttribute("open");
+                    cleanupActionMenu(otherMenu);
+                }
+            });
+
+            if (!shouldOpen) {
+                menu.removeAttribute("open");
+                cleanupActionMenu(menu);
+                return;
+            }
+
+            menu.setAttribute("open", "");
+            window.requestAnimationFrame(function () {
+                positionActionMenu(menu);
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            document.querySelectorAll(".actions-menu[open]").forEach(function (menu) {
+                var panel = menu.querySelector(".actions-menu__panel");
+                var clickedInsidePanel = panel ? panel.contains(event.target) : false;
+                if (!menu.contains(event.target) && !clickedInsidePanel) {
+                    menu.removeAttribute("open");
+                    cleanupActionMenu(menu);
+                }
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            var actionable = event.target.closest(".actions-menu__panel a, .actions-menu__panel button");
+            if (!actionable) return;
+            var menu = actionable.closest(".actions-menu");
+            if (menu) {
+                menu.removeAttribute("open");
+                cleanupActionMenu(menu);
+            }
+        });
+
+        document.addEventListener("toggle", function (event) {
+            var menu = event.target;
+            if (!(menu instanceof HTMLDetailsElement) || !menu.matches(".actions-menu")) return;
+            if (!menu.open) {
+                cleanupActionMenu(menu);
+                return;
+            }
+            window.requestAnimationFrame(function () {
+                positionActionMenu(menu);
+            });
+        }, true);
+
+        window.addEventListener("resize", function () {
+            document.querySelectorAll(".actions-menu[open]").forEach(positionActionMenu);
+        });
+
+        window.addEventListener("scroll", function () {
+            document.querySelectorAll(".actions-menu[open]").forEach(positionActionMenu);
+        }, true);
+    })();
+
+    (function () {
+        function enhanceWebAccessForms(scope) {
+            (scope || document).querySelectorAll('form[action$="/web-access"]').forEach(function (form) {
+                form.setAttribute("autocomplete", "off");
+
+                var usernameInput = form.querySelector('input[name="web_username"]');
+                if (usernameInput) {
+                    usernameInput.setAttribute("autocomplete", "off");
+                    usernameInput.setAttribute("autocapitalize", "off");
+                    usernameInput.setAttribute("spellcheck", "false");
+                }
+
+                var passwordInput = form.querySelector('input[name="web_password"]');
+                if (!passwordInput) return;
+
+                passwordInput.setAttribute("autocomplete", "new-password");
+
+                var touchedInput = form.querySelector('input[name="web_password_touched"]');
+                if (!touchedInput) {
+                    touchedInput = document.createElement("input");
+                    touchedInput.type = "hidden";
+                    touchedInput.name = "web_password_touched";
+                    touchedInput.value = "0";
+                    passwordInput.insertAdjacentElement("beforebegin", touchedInput);
+                }
+
+                if (passwordInput.dataset.touchBound === "1") return;
+                passwordInput.dataset.touchBound = "1";
+
+                ["focus", "change", "blur"].forEach(function (eventName) {
+                    passwordInput.addEventListener(eventName, function () {
+                        touchedInput.value = "1";
+                    });
+                });
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            enhanceWebAccessForms(document);
+        });
+
+        document.addEventListener("panel:content-replaced", function () {
+            enhanceWebAccessForms(document);
+        });
+    })();
+
+    (function () {
+        var mobileQuery = window.matchMedia("(max-width: 768px)");
+        var filterSelector = ".members-inline-filters, .platform-filter-shell";
+
+        function isMobileFiltersMode() {
+            return mobileQuery.matches;
+        }
+
+        function getEnhancedSections(scope) {
+            return Array.from((scope || document).querySelectorAll("[data-mobile-filter-panel='1']"));
+        }
+
+        function getOpenSection() {
+            return document.querySelector("[data-mobile-filter-panel='1'].is-mobile-filter-open");
+        }
+
+        function syncMobileFilterVisibility(section) {
+            if (!section) return;
+            if (isMobileFiltersMode()) {
+                section.setAttribute("role", "dialog");
+                section.setAttribute("aria-modal", "true");
+                section.setAttribute("aria-hidden", section.classList.contains("is-mobile-filter-open") ? "false" : "true");
+            } else {
+                section.removeAttribute("role");
+                section.removeAttribute("aria-modal");
+                section.setAttribute("aria-hidden", "false");
+            }
+        }
+
+        function closeMobileFilter(section, restoreFocus) {
+            var panel = section || getOpenSection();
+            if (!panel) {
+                document.documentElement.classList.remove("mobile-filter-open");
+                return;
+            }
+            panel.classList.remove("is-mobile-filter-open");
+            syncMobileFilterVisibility(panel);
+            var trigger = panel._mobileFilterTrigger;
+            if (trigger) {
+                trigger.setAttribute("aria-expanded", "false");
+                if (restoreFocus) {
+                    trigger.focus();
+                }
+            }
+            document.documentElement.classList.remove("mobile-filter-open");
+        }
+
+        function openMobileFilter(section) {
+            if (!section || !isMobileFiltersMode()) return;
+            syncMobileFilterAttachment(section, true);
+            getEnhancedSections().forEach(function (panel) {
+                if (panel !== section) {
+                    closeMobileFilter(panel, false);
+                }
+            });
+            document.documentElement.classList.add("mobile-filter-open");
+            section.classList.add("is-mobile-filter-open");
+            syncMobileFilterVisibility(section);
+            var trigger = section._mobileFilterTrigger;
+            if (trigger) {
+                trigger.setAttribute("aria-expanded", "true");
+            }
+            window.requestAnimationFrame(function () {
+                var focusTarget = section.querySelector("input, select, textarea, button");
+                if (focusTarget) {
+                    focusTarget.focus();
+                }
+            });
+        }
+
+        function ensureMobileFilterSheet(section) {
+            var sheet = section.querySelector(":scope > .mobile-filter-panel__sheet");
+            if (sheet) return sheet;
+            sheet = document.createElement("div");
+            sheet.className = "mobile-filter-panel__sheet";
+            while (section.firstChild) {
+                sheet.appendChild(section.firstChild);
+            }
+            section.appendChild(sheet);
+            return sheet;
+        }
+
+        function ensureLiveFilterSubmit(form) {
+            if (!form) return;
+            var method = (form.getAttribute("method") || "get").toLowerCase();
+            if (method !== "get") return;
+            if (!form.hasAttribute("data-preserve-scroll")) {
+                form.setAttribute("data-preserve-scroll", "");
+            }
+            if (!form.hasAttribute("data-live-page-submit")) {
+                form.setAttribute("data-live-page-submit", "1");
+            }
+        }
+
+        function ensureMobileFilterAccordions(form) {
+            Array.from(form.querySelectorAll(":scope > label.members-inline-filters__field, :scope > label.field")).forEach(function (field) {
+                if (field.closest(".mobile-filter-accordion")) return;
+                var labelTextNode = field.querySelector(":scope > span");
+                var labelText = ((labelTextNode && labelTextNode.textContent) || "فلتر").trim();
+                var item = document.createElement("details");
+                item.className = "mobile-filter-accordion";
+                item.open = true;
+
+                var summary = document.createElement("summary");
+                summary.className = "mobile-filter-accordion__summary";
+                summary.textContent = labelText;
+
+                field.parentNode.insertBefore(item, field);
+                item.appendChild(summary);
+                item.appendChild(field);
+            });
+        }
+
+        function syncMobileFilterAccordions() {
+            if (isMobileFiltersMode()) return;
+            document.querySelectorAll(".mobile-filter-accordion").forEach(function (item) {
+                item.open = true;
+            });
+        }
+
+        function syncMobileFilterAttachment(section, detachForMobile) {
+            if (!section || !section._mobileFilterAnchor) return;
+            if (detachForMobile && isMobileFiltersMode()) {
+                if (section.parentNode !== document.body) {
+                    section.dataset.mobileFilterDetached = "1";
+                    document.body.appendChild(section);
+                }
+                return;
+            }
+            if (section.dataset.mobileFilterDetached === "1" && section._mobileFilterAnchor.parentNode) {
+                section._mobileFilterAnchor.parentNode.insertBefore(section, section._mobileFilterAnchor.nextSibling);
+                delete section.dataset.mobileFilterDetached;
+            }
+        }
+
+        function ensureMobileFilterEnhancement(section) {
+            if (!section || section.dataset.mobileFilterEnhanced === "1") return;
+            var form = section.querySelector("form");
+            if (!form) return;
+
+            section.dataset.mobileFilterEnhanced = "1";
+            section.dataset.mobileFilterPanel = "1";
+            syncMobileFilterVisibility(section);
+            ensureLiveFilterSubmit(form);
+
+            var titleText = (section.getAttribute("aria-label") || "فلترة النتائج").trim();
+            var trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "button-secondary mobile-filter-trigger";
+            trigger.setAttribute("aria-expanded", "false");
+            trigger.setAttribute("aria-haspopup", "dialog");
+            trigger.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg><span>فلترة</span>';
+            section.parentNode.insertBefore(trigger, section);
+            section._mobileFilterTrigger = trigger;
+            section._mobileFilterAnchor = document.createComment("mobile-filter-anchor");
+            section.parentNode.insertBefore(section._mobileFilterAnchor, section);
+
+            var sheet = ensureMobileFilterSheet(section);
+
+            if (!section.querySelector(".mobile-filter-panel__header")) {
+                var header = document.createElement("div");
+                header.className = "mobile-filter-panel__header";
+
+                var heading = document.createElement("div");
+                heading.className = "mobile-filter-panel__heading";
+
+                var title = document.createElement("h3");
+                title.className = "mobile-filter-panel__title";
+                title.textContent = titleText;
+
+                var subtitle = document.createElement("p");
+                subtitle.className = "mobile-filter-panel__subtitle";
+                subtitle.textContent = "عدّل الفلاتر ثم طبّقها بدون إزاحة المحتوى داخل الصفحة.";
+
+                heading.appendChild(title);
+                heading.appendChild(subtitle);
+
+                var closeButton = document.createElement("button");
+                closeButton.type = "button";
+                closeButton.className = "mobile-filter-panel__close";
+                closeButton.setAttribute("aria-label", "إغلاق الفلاتر");
+                closeButton.innerHTML = "&times;";
+
+                header.appendChild(heading);
+                header.appendChild(closeButton);
+                sheet.insertBefore(header, form);
+            }
+
+            form.dataset.mobileFilterForm = "1";
+            ensureMobileFilterAccordions(form);
+
+            var actions = form.querySelector(".members-inline-filters__actions, .platform-filter-actions");
+            if (!actions) {
+                actions = document.createElement("div");
+                actions.className = "members-inline-filters__actions";
+                form.appendChild(actions);
+            }
+            actions.classList.add("mobile-filter-panel__actions");
+
+            trigger.addEventListener("click", function () {
+                openMobileFilter(section);
+            });
+
+            var closeControl = section.querySelector(".mobile-filter-panel__close");
+            if (closeControl && !closeControl.dataset.mobileFilterBound) {
+                closeControl.dataset.mobileFilterBound = "1";
+                closeControl.addEventListener("click", function () {
+                    closeMobileFilter(section, true);
+                });
+            }
+
+            if (!section.dataset.mobileFilterOverlayBound) {
+                section.dataset.mobileFilterOverlayBound = "1";
+                section.addEventListener("click", function (event) {
+                    if (event.target === section) {
+                        closeMobileFilter(section, true);
+                    }
+                });
+            }
+
+            if (!form.dataset.mobileFilterSubmitBound) {
+                form.dataset.mobileFilterSubmitBound = "1";
+                form.addEventListener("submit", function () {
+                    closeMobileFilter(section, false);
+                });
+            }
+        }
+
+        function initMobileFilters(scope) {
+            Array.from((scope || document).querySelectorAll(filterSelector)).forEach(ensureMobileFilterEnhancement);
+            if (!isMobileFiltersMode()) {
+                closeMobileFilter(null, false);
+            }
+            getEnhancedSections(document).forEach(function (section) {
+                syncMobileFilterAttachment(section, false);
+                syncMobileFilterVisibility(section);
+            });
+            syncMobileFilterAccordions();
+        }
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape") return;
+            if (!document.documentElement.classList.contains("mobile-filter-open")) return;
+            closeMobileFilter(null, true);
+        });
+
+        if (typeof mobileQuery.addEventListener === "function") {
+            mobileQuery.addEventListener("change", function () {
+                if (!isMobileFiltersMode()) {
+                    closeMobileFilter(null, false);
+                }
+                getEnhancedSections(document).forEach(function (section) {
+                    syncMobileFilterAttachment(section, false);
+                });
+                syncMobileFilterAccordions();
+            });
+        } else if (typeof mobileQuery.addListener === "function") {
+            mobileQuery.addListener(function () {
+                if (!isMobileFiltersMode()) {
+                    closeMobileFilter(null, false);
+                }
+                getEnhancedSections(document).forEach(function (section) {
+                    syncMobileFilterAttachment(section, false);
+                });
+                syncMobileFilterAccordions();
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            initMobileFilters(document);
+        });
+
+        document.addEventListener("panel:content-replaced", function () {
+            initMobileFilters(document);
+        });
+    })();
+
+    (function () {
+        function toLocalDateValue(date) {
+            var year = date.getFullYear();
+            var month = String(date.getMonth() + 1).padStart(2, "0");
+            var day = String(date.getDate()).padStart(2, "0");
+            return year + "-" + month + "-" + day;
+        }
+
+        function shiftDate(baseDate, yearsDelta, daysDelta) {
+            var nextDate = new Date(baseDate.getTime());
+            if (yearsDelta) {
+                nextDate.setFullYear(nextDate.getFullYear() + yearsDelta);
+            }
+            if (daysDelta) {
+                nextDate.setDate(nextDate.getDate() + daysDelta);
+            }
+            return nextDate;
+        }
+
+        function applyDateRanges() {
+            var today = new Date();
+            document.querySelectorAll("input[type='date'][data-date-range]").forEach(function (input) {
+                var minYears = Number(input.getAttribute("data-date-min-years") || "0");
+                var maxDays = Number(input.getAttribute("data-date-max-days") || "0");
+                var minDate = shiftDate(today, -Math.abs(minYears), 0);
+                var maxDate = shiftDate(today, 0, maxDays);
+
+                input.min = toLocalDateValue(minDate);
+                input.max = toLocalDateValue(maxDate);
+
+                if (!input.value) return;
+                if (input.value < input.min) {
+                    input.value = input.min;
+                } else if (input.value > input.max) {
+                    input.value = input.max;
+                }
+            });
+        }
+
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest("[data-fill-today]");
+            if (!trigger) return;
+            var selector = trigger.getAttribute("data-fill-today");
+            var input = document.querySelector(selector);
+            if (!input) return;
+            input.value = toLocalDateValue(new Date());
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        document.addEventListener("input", function (event) {
+            var input = event.target.closest("input[type='date'][data-date-range]");
+            if (!input) return;
+            var label = input.getAttribute("data-date-label") || "التاريخ";
+            if (input.validity.rangeOverflow) {
+                input.setCustomValidity(label + " لا يمكن أن يكون في المستقبل.");
+                return;
+            }
+            if (input.validity.rangeUnderflow) {
+                input.setCustomValidity(label + " أقدم من الحد المسموح.");
+                return;
+            }
+            input.setCustomValidity("");
+        });
+
+        applyDateRanges();
+        document.addEventListener("panel:content-replaced", applyDateRanges);
+    })();
+
+    document.addEventListener("change", function (event) {
+        var select = event.target.closest("[data-service-filter]");
+        if (!select) return;
+        var teamSelect = document.querySelector(select.getAttribute("data-service-filter"));
+        if (!teamSelect) return;
+        var serviceKey = select.value;
+        Array.from(teamSelect.options).forEach(function (option) {
+            if (!option.value) {
+                option.hidden = false;
+                return;
+            }
+            var optionService = option.getAttribute("data-service-key") || "";
+            option.hidden = serviceKey && optionService && optionService !== serviceKey;
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        var preset = event.target.closest("[data-amount-target]");
+        if (!preset) return;
+        var target = document.querySelector(preset.getAttribute("data-amount-target"));
+        if (!target) return;
+        target.value = preset.getAttribute("data-amount-value") || "";
+        var trialTarget = preset.getAttribute("data-trial-target");
+        if (trialTarget) {
+            var trialInput = document.querySelector(trialTarget);
+            if (trialInput) {
+                trialInput.checked = preset.getAttribute("data-trial-value") === "1";
+            }
+        }
+    });
+
+    (function () {
+        function syncDurationField(scope) {
+            var root = scope && scope.querySelectorAll ? scope : document;
+            root.querySelectorAll("form[data-member-add-form]").forEach(function (form) {
+                var durationInput = form.querySelector("[data-duration-input]");
+                var hiddenInput = form.querySelector("[data-duration-hidden]");
+                if (!durationInput || !hiddenInput) return;
+                hiddenInput.value = durationInput.value.trim() || "30";
+            });
+        }
+
+        function validationMessage(field) {
+            if (field.validity.valueMissing) return "هذا الحقل مطلوب.";
+            if (field.validity.typeMismatch && field.type === "email") return "يرجى إدخال بريد إلكتروني صحيح.";
+            if (field.validity.rangeUnderflow && field.name === "duration_days_custom") return "المدة يجب أن تكون يومًا واحدًا أو أكثر.";
+            return field.validationMessage || "يرجى مراجعة هذا الحقل.";
+        }
+
+        function setFieldError(field, message) {
+            if (!field || !field.name) return;
+            field.classList.toggle("is-invalid", !!message);
+            var form = field.form;
+            if (!form) return;
+            var errorNode = form.querySelector('[data-field-error-for="' + field.name + '"]');
+            if (errorNode) {
+                errorNode.textContent = message || "";
+            }
+        }
+
+        function validateMemberAddForm(form) {
+            var hasErrors = false;
+            form.querySelectorAll("input, select, textarea").forEach(function (field) {
+                if (!field.name || field.disabled || field.type === "hidden") return;
+                field.setCustomValidity("");
+                var message = field.checkValidity() ? "" : validationMessage(field);
+                setFieldError(field, message);
+                if (message) hasErrors = true;
+            });
+            var teamSelect = form.querySelector('select[name="team_id"]');
+            var purchaseCostInput = form.querySelector('input[name="purchase_cost"]');
+            var supplierSelect = form.querySelector('select[name="supplier_id"]');
+            var supplierNameInput = form.querySelector('input[name="supplier_name"]');
+            var noTeamSelected = !!teamSelect && teamSelect.value === "__other__";
+            if (noTeamSelected) {
+                var purchaseCostValue = purchaseCostInput ? String(purchaseCostInput.value || "").trim() : "";
+                var supplierSelectValue = supplierSelect ? String(supplierSelect.value || "").trim() : "";
+                var isNewSupplierSelection = supplierSelectValue === "__new__";
+                if (purchaseCostInput) {
+                    var purchaseMessage = purchaseCostValue ? "" : "سعر الشراء مطلوب عند اختيار بدون فريق.";
+                    setFieldError(purchaseCostInput, purchaseMessage);
+                    if (purchaseMessage) hasErrors = true;
+                }
+                var hasSupplierValue = false;
+                if (supplierSelect && supplierSelectValue && !isNewSupplierSelection) {
+                    hasSupplierValue = true;
+                }
+                if (supplierNameInput && String(supplierNameInput.value || "").trim()) {
+                    hasSupplierValue = true;
+                }
+                var supplierMessage = hasSupplierValue ? "" : "يرجى اختيار مورد أو إدخال اسم مورد جديد.";
+                if (supplierSelect) {
+                    setFieldError(supplierSelect, supplierMessage);
+                }
+                if (supplierNameInput) {
+                    setFieldError(supplierNameInput, supplierMessage);
+                }
+                if (supplierMessage) hasErrors = true;
+            } else {
+                if (purchaseCostInput) setFieldError(purchaseCostInput, "");
+                if (supplierSelect) setFieldError(supplierSelect, "");
+                if (supplierNameInput) setFieldError(supplierNameInput, "");
+            }
+            var formError = form.querySelector("[data-form-error]");
+            if (formError) {
+                formError.hidden = !hasErrors;
+            }
+            return !hasErrors;
+        }
+
+        document.addEventListener("click", function (event) {
+            var preset = event.target.closest("[data-duration-value]");
+            if (!preset) return;
+            var form = preset.closest("form[data-member-add-form]");
+            if (!form) return;
+            var durationInput = form.querySelector("[data-duration-input]");
+            var hiddenInput = form.querySelector("[data-duration-hidden]");
+            var value = preset.getAttribute("data-duration-value") || "";
+            if (durationInput) {
+                durationInput.value = value;
+                durationInput.dispatchEvent(new Event("input", { bubbles: true }));
+                durationInput.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (hiddenInput) {
+                hiddenInput.value = value;
+            }
+        });
+
+        document.addEventListener("input", function (event) {
+            var field = event.target.closest("form[data-member-add-form] input, form[data-member-add-form] select, form[data-member-add-form] textarea");
+            if (!field) return;
+            if (field.name === "duration_days_custom") {
+                syncDurationField(field.form);
+            }
+            field.setCustomValidity("");
+            setFieldError(field, field.checkValidity() ? "" : validationMessage(field));
+        });
+
+        document.addEventListener("change", function (event) {
+            var field = event.target.closest("form[data-member-add-form] input, form[data-member-add-form] select, form[data-member-add-form] textarea");
+            if (!field) return;
+            if (field.name === "duration_days_custom") {
+                syncDurationField(field.form);
+            }
+            field.setCustomValidity("");
+            setFieldError(field, field.checkValidity() ? "" : validationMessage(field));
+        });
+
+        document.addEventListener("submit", function (event) {
+            var form = event.target.closest("form[data-member-add-form]");
+            if (!form) return;
+            syncDurationField(form);
+            if (validateMemberAddForm(form)) return;
+            event.preventDefault();
+            var firstInvalid = form.querySelector(".is-invalid");
+            if (firstInvalid) {
+                firstInvalid.focus();
+            }
+        }, true);
+
+        syncDurationField(document);
+        document.addEventListener("panel:content-replaced", function () {
+            syncDurationField(document);
+        });
+        window.PanelUI = window.PanelUI || {};
+        window.PanelUI.validateMemberAddForm = validateMemberAddForm;
+    })();
+
+    (function () {
+        var remoteDialog = document.getElementById("remote-action-dialog");
+        var remoteLoader = document.getElementById("remote-dialog-loader");
+        var remoteContent = document.getElementById("remote-action-dialog-content");
+        var confirmDialog = document.getElementById("confirm-action-dialog");
+        var confirmTitle = document.getElementById("confirm-action-title");
+        var confirmText = document.getElementById("confirm-action-text");
+        var confirmSubmit = document.getElementById("confirm-action-submit");
+        var confirmAltSubmit = document.getElementById("confirm-action-alt-submit");
+        var pendingConfirmForm = null;
+        var pendingConfirmSubmitter = null;
+        var formTimers = new WeakMap();
+
+        function csrfToken() {
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute("content") || "" : "";
+        }
+
+        function setDialogLoading(visible) {
+            if (!remoteLoader || !remoteContent) return;
+            remoteLoader.hidden = !visible;
+            remoteContent.hidden = !!visible;
+            if (visible) {
+                remoteContent.innerHTML = "";
+            }
+        }
+
+        function buildFormData(form, submitter) {
+            var formData;
+            try {
+                formData = submitter ? new FormData(form, submitter) : new FormData(form);
+            } catch (error) {
+                formData = new FormData(form);
+                if (submitter && submitter.name) {
+                    formData.append(submitter.name, submitter.value || "");
+                }
+            }
+            if (submitter && submitter.name && !formData.has(submitter.name)) {
+                formData.append(submitter.name, submitter.value || "");
+            }
+            return formData;
+        }
+
+        function buildUrlWithForm(form, submitter) {
+            var url = new URL(form.getAttribute("action") || window.location.href, window.location.origin);
+            var formData = buildFormData(form, submitter || null);
+            url.search = new URLSearchParams(formData).toString();
+            return url.toString();
+        }
+
+        function documentHasInlineFlashPayload(doc) {
+            if (!doc || typeof doc.querySelector !== "function") return false;
+            return !!doc.querySelector("#inline-flash-payload");
+        }
+
+        function syncPageDocument(nextDoc, nextUrl) {
+            var currentBody = document.querySelector(".page-body");
+            var nextBody = nextDoc.querySelector(".page-body");
+            if (!currentBody || !nextBody) return false;
+            document.documentElement.dataset.panelSyncingPage = "1";
+            try {
+                if (window.PanelUI && typeof window.PanelUI.cleanupTransientUiState === "function") {
+                    window.PanelUI.cleanupTransientUiState();
+                }
+                currentBody.innerHTML = nextBody.innerHTML;
+                document.title = nextDoc.title || document.title;
+                var nextMeta = nextDoc.querySelector('meta[name="csrf-token"]');
+                var currentMeta = document.querySelector('meta[name="csrf-token"]');
+                if (nextMeta && currentMeta) {
+                    currentMeta.setAttribute("content", nextMeta.getAttribute("content") || "");
+                }
+                if (nextUrl) {
+                    history.replaceState({}, "", nextUrl);
+                }
+                if (window.PanelUI) {
+                    window.PanelUI.activateHashTarget(new URL(nextUrl || window.location.href, window.location.origin).hash);
+                }
+                renderInlineFlash(currentBody);
+                document.dispatchEvent(new CustomEvent("panel:content-replaced"));
+            } finally {
+                window.setTimeout(function () {
+                    delete document.documentElement.dataset.panelSyncingPage;
+                }, 0);
+            }
+            return true;
+        }
+
+        function escapeInlineFlashText(value) {
+            return String(value || "").replace(/[&<>"']/g, function (char) {
+                return ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[char] || char;
+            });
+        }
+
+        function ensureInlineFlashHost(target) {
+            if (!target) return null;
+            if (target.matches("form")) {
+                var slot = target.querySelector("[data-inline-alert-slot]");
+                if (slot) {
+                    return slot;
+                }
+                var actions = target.querySelector(".form-actions:last-of-type");
+                if (actions && actions.parentElement === target) {
+                    return actions;
+                }
+                return target;
+            }
+            return target;
+        }
+
+        function resolveInlineFlashTarget(root, contextSelector) {
+            if (!contextSelector) return null;
+            try {
+                return root.querySelector(contextSelector);
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function buildInlineFlashNode(payload) {
+            var rawKind = payload && payload.kind ? payload.kind : "error";
+            var kind = ["success", "info", "warning"].indexOf(rawKind) !== -1 ? rawKind : "error";
+            var text = payload ? payload.text : "";
+            var icon = kind === "success"
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>'
+                : (kind === "info"
+                    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16v-4"></path><path d="M12 8h.01"></path><circle cx="12" cy="12" r="10"></circle></svg>'
+                    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>');
+            var label = kind === "success" ? "نجاح" : (kind === "info" ? "معلومة" : (kind === "warning" ? "تنبيه" : "خطأ"));
+            var node = document.createElement("div");
+            node.className = "inline-alert inline-alert--" + kind;
+            node.setAttribute("role", "status");
+            node.setAttribute("aria-live", "polite");
+            node.innerHTML =
+                '<div class="inline-alert__icon">' + icon + '</div>' +
+                '<div class="inline-alert__body"><strong>' + label + '</strong><span>' + escapeInlineFlashText(text) + '</span></div>' +
+                '<button type="button" class="inline-alert__close" aria-label="إغلاق">×</button>';
+            var closeButton = node.querySelector(".inline-alert__close");
+            if (closeButton) {
+                closeButton.addEventListener("click", function () {
+                    node.remove();
+                });
+            }
+            return node;
+        }
+
+        function scrollInlineFlashIntoView(node) {
+            if (!node || typeof node.scrollIntoView !== "function") return;
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(function () {
+                    try {
+                        node.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+                    } catch (error) {
+                        node.scrollIntoView();
+                    }
+                });
+            });
+        }
+
+        function renderInlineFlash(scope) {
+            var root = scope || document;
+            var payloadNode = root.querySelector("#inline-flash-payload");
+            if (!payloadNode) return;
+            root.querySelectorAll(".inline-alert[data-inline-flash-script='1']").forEach(function (item) {
+                item.remove();
+            });
+            var payload = null;
+            try {
+                payload = JSON.parse(payloadNode.textContent || "{}");
+            } catch (error) {
+                payload = null;
+            }
+            payloadNode.remove();
+            if (!payload || !payload.text) return;
+
+            var target = resolveInlineFlashTarget(root, payload.inline_context);
+            if (!target) {
+                target = root.querySelector(".login-card, .login-card--wide, .surface-card--form, .surface-card, .page-body > :first-child") || root;
+            }
+            var host = ensureInlineFlashHost(target);
+            if (!host) return;
+
+            var alertNode = buildInlineFlashNode(payload);
+            alertNode.dataset.inlineFlashScript = "1";
+            if (host.matches(".form-actions")) {
+                host.insertAdjacentElement("afterend", alertNode);
+            } else {
+                host.insertAdjacentElement("afterbegin", alertNode);
+            }
+            scrollInlineFlashIntoView(alertNode);
+        }
+
+        function ensureInlineContextField(form, submitter) {
+            if (!form) return;
+            var target = form;
+            if (submitter && typeof submitter.closest === "function") {
+                var submitterTarget = submitter.closest("[data-inline-context], [id], .surface-card, .member-card, .platform-row-card, tr, article, section");
+                if (submitterTarget && submitterTarget !== document.body) {
+                    target = submitterTarget;
+                }
+            }
+            var contextualNode = form.closest("#remote-action-dialog-content form, #remote-action-dialog, dialog, [data-inline-context], [id], .surface-card, .member-card, .platform-row-card, tr, article, section");
+            if (target === form && contextualNode && contextualNode !== document.body) {
+                target = contextualNode;
+            }
+
+            var selector = "";
+            if (target.id) {
+                selector = "#" + target.id;
+            } else if (target === form && form.getAttribute("action")) {
+                selector = 'form[action="' + form.getAttribute("action").replace(/"/g, '\\"') + '"]';
+            } else {
+                var fallbackWithId = form.closest("[id]");
+                if (fallbackWithId && fallbackWithId.id) {
+                    selector = "#" + fallbackWithId.id;
+                }
+            }
+
+            var input = form.querySelector('input[name="_inline_context"]');
+            if (input && input.dataset.inlineContextFixed === "1" && input.value) return;
+            if (!selector) return;
+            if (!input) {
+                input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "_inline_context";
+                form.appendChild(input);
+            }
+            input.value = selector;
+        }
+        window.ensureInlineContextField = ensureInlineContextField;
+
+        function enhanceWithdrawalMenus(scope) {
+            var root = scope || document;
+            root.querySelectorAll('.withdrawals-page .actions-menu__panel').forEach(function (panel) {
+                if (panel.querySelector('form[action*="/withdrawals/deposits/"][action$="/delete"]')) return;
+                var editLink = panel.querySelector('a[href*="/withdrawals/deposits/"][href*="/edit"]');
+                if (!editLink) return;
+                var match = editLink.getAttribute('href').match(/\/withdrawals\/deposits\/(\d+)\/edit/);
+                if (!match) return;
+                var depositId = match[1];
+                var form = document.createElement('form');
+                form.method = 'post';
+                form.action = '/withdrawals/deposits/' + depositId + '/delete';
+                form.className = 'inline-form';
+                form.setAttribute('data-preserve-scroll', '');
+                form.setAttribute('data-live-page-submit', '1');
+                form.setAttribute('data-confirm-title', 'حذف العملية المالية');
+                form.setAttribute('data-confirm-text', 'سيتم حذف عملية التوريد ونقلها إلى سلة المحذوفات. هذا يؤثر على الرصيد والتقارير المالية، واستخدمه فقط إذا كانت العملية مسجلة بالخطأ. هل تريد المتابعة؟');
+                form.setAttribute('data-loading-text', 'جارِ حذف العملية...');
+
+                var returnInput = document.createElement('input');
+                returnInput.type = 'hidden';
+                returnInput.name = 'return_to';
+                returnInput.value = '/withdrawals' + (window.location.search || '') + '#withdrawals-list-card';
+
+                var button = document.createElement('button');
+                button.type = 'submit';
+                button.className = 'button-danger';
+                button.textContent = 'حذف';
+
+                form.appendChild(returnInput);
+                form.appendChild(button);
+                panel.appendChild(form);
+            });
+        }
+
+        var statisticsChart = null;
+        var statisticsChartLoader = null;
+
+        function ensureStatisticsChartLibrary() {
+            if (typeof Chart !== 'undefined') {
+                return Promise.resolve();
+            }
+            if (statisticsChartLoader) {
+                return statisticsChartLoader;
+            }
+            statisticsChartLoader = new Promise(function (resolve, reject) {
+                var existing = document.querySelector('script[data-chartjs-loader="1"]');
+                if (existing) {
+                    existing.addEventListener('load', function () { resolve(); }, { once: true });
+                    existing.addEventListener('error', reject, { once: true });
+                    return;
+                }
+                var script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js';
+                script.async = true;
+                script.dataset.chartjsLoader = '1';
+                script.onload = function () { resolve(); };
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+            return statisticsChartLoader;
+        }
+
+        function formatStatisticsMoney(value) {
+            var amount = Number(value || 0);
+            if (!Number.isFinite(amount)) amount = 0;
+            return amount.toLocaleString('ar-EG') + ' ' + (document.documentElement.getAttribute('data-currency') || 'YER');
+        }
+
+        function buildStatisticsDatasets(sales, renewals, deposits, withdrawals, net) {
+            return [
+                { label: 'المبيعات', values: sales, borderColor: '#0ea5e9', backgroundColor: 'rgba(14, 165, 233, 0.14)' },
+                { label: 'التجديدات', values: renewals, borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.12)' },
+                { label: 'التوريدات اليدوية', values: deposits, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.12)' },
+                { label: 'السحوبات', values: withdrawals, borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.12)' },
+                { label: 'الصافي', values: net, borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.08)' }
+            ];
+        }
+
+        function clearStatisticsFallbackChart(node) {
+            if (!node) return;
+            node.hidden = true;
+            node.innerHTML = '';
+        }
+
+        function renderStatisticsFallbackChart(node, labels, datasets, formatValue) {
+            if (!node || !labels.length || !datasets.length) return;
+
+            var chartWidth = 960;
+            var chartHeight = 280;
+            var paddingTop = 18;
+            var paddingRight = 24;
+            var paddingBottom = 48;
+            var paddingLeft = 68;
+            var plotWidth = chartWidth - paddingLeft - paddingRight;
+            var plotHeight = chartHeight - paddingTop - paddingBottom;
+            var allValues = [];
+
+            datasets.forEach(function (dataset) {
+                (dataset.values || []).forEach(function (value) {
+                    allValues.push(Number(value || 0));
+                });
+            });
+
+            var maxValue = Math.max.apply(null, allValues.concat([0]));
+            var minValue = Math.min.apply(null, allValues.concat([0]));
+            var range = maxValue - minValue;
+
+            if (range === 0) {
+                maxValue = maxValue + 1;
+                minValue = Math.min(0, minValue - 1);
+                range = maxValue - minValue;
+            }
+
+            function mapY(value) {
+                return paddingTop + ((maxValue - value) / range) * plotHeight;
+            }
+
+            function mapX(index) {
+                if (labels.length === 1) return paddingLeft + (plotWidth / 2);
+                return paddingLeft + (index * plotWidth / (labels.length - 1));
+            }
+
+            var gridLines = [];
+            for (var step = 0; step < 5; step += 1) {
+                var ratio = step / 4;
+                var value = maxValue - (range * ratio);
+                var y = paddingTop + (plotHeight * ratio);
+                gridLines.push(
+                    '<line class="chart-grid-line" x1="' + paddingLeft + '" y1="' + y + '" x2="' + (paddingLeft + plotWidth) + '" y2="' + y + '"></line>' +
+                    '<text x="' + (paddingLeft - 12) + '" y="' + (y + 4) + '" text-anchor="end">' + Number(value).toLocaleString('ar-EG') + '</text>'
+                );
+            }
+
+            var seriesMarkup = datasets.map(function (dataset) {
+                var points = (dataset.values || []).map(function (value, index) {
+                    return mapX(index) + ',' + mapY(Number(value || 0));
+                }).join(' ');
+                var circles = (dataset.values || []).map(function (value, index) {
+                    var x = mapX(index);
+                    var y = mapY(Number(value || 0));
+                    return '<circle class="chart-point" cx="' + x + '" cy="' + y + '" r="4" fill="' + dataset.borderColor + '">' +
+                        '<title>' + dataset.label + ': ' + formatValue(value) + '</title>' +
+                    '</circle>';
+                }).join('');
+
+                return '<polyline fill="none" stroke="' + dataset.borderColor + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + points + '"></polyline>' + circles;
+            }).join('');
+
+            var xLabels = labels.map(function (label, index) {
+                return '<text class="chart-axis-label" x="' + mapX(index) + '" y="' + (chartHeight - 12) + '" text-anchor="middle">' + label + '</text>';
+            }).join('');
+
+            var legend = datasets.map(function (dataset) {
+                return '<span class="statistics-chart-fallback__legend-item"><i class="statistics-chart-fallback__swatch" style="background:' + dataset.borderColor + '"></i>' + dataset.label + '</span>';
+            }).join('');
+
+            node.innerHTML =
+                '<div class="statistics-chart-fallback__legend">' + legend + '</div>' +
+                '<svg viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" preserveAspectRatio="none" aria-label="الرسم المالي البديل">' +
+                    gridLines.join('') +
+                    '<line class="chart-axis-line" x1="' + paddingLeft + '" y1="' + (paddingTop + plotHeight) + '" x2="' + (paddingLeft + plotWidth) + '" y2="' + (paddingTop + plotHeight) + '"></line>' +
+                    seriesMarkup +
+                    xLabels +
+                '</svg>';
+            node.hidden = false;
+        }
+
+        function initStatisticsPageLegacy(scope) {
+            var root = scope || document;
+            var canvas = root.querySelector('#statistics-finance-chart');
+            var dataNode = root.querySelector('#statistics-chart-data');
+            var exportNode = root.querySelector('#statistics-export-data');
+            var exportButton = root.querySelector('[data-statistics-export]');
+
+            if (statisticsChart) {
+                statisticsChart.destroy();
+                statisticsChart = null;
+            }
+
+            if (canvas && dataNode) {
+                ensureStatisticsChartLibrary().then(function () {
+                    if (!root.contains(canvas)) return;
+                    var chartPayload = JSON.parse(dataNode.textContent || '{}');
+                    var labels = Array.isArray(chartPayload.labels) ? chartPayload.labels : [];
+                    var renewals = Array.isArray(chartPayload.renewals) ? chartPayload.renewals.map(Number) : [];
+                    var deposits = Array.isArray(chartPayload.deposits) ? chartPayload.deposits.map(Number) : [];
+                    var withdrawals = Array.isArray(chartPayload.withdrawals) ? chartPayload.withdrawals.map(Number) : [];
+                    var net = Array.isArray(chartPayload.net) ? chartPayload.net.map(Number) : [];
+                    var rootStyle = getComputedStyle(document.documentElement);
+
+                    statisticsChart = new Chart(canvas, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'التجديدات',
+                                    data: renewals,
+                                    borderColor: '#6366f1',
+                                    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                                    fill: false,
+                                    tension: 0.32,
+                                    borderWidth: 2.5,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                },
+                                {
+                                    label: 'التوريدات اليدوية',
+                                    data: deposits,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                    fill: false,
+                                    tension: 0.32,
+                                    borderWidth: 2.5,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                },
+                                {
+                                    label: 'السحوبات',
+                                    data: withdrawals,
+                                    borderColor: '#f59e0b',
+                                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                                    fill: false,
+                                    tension: 0.32,
+                                    borderWidth: 2.5,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                },
+                                {
+                                    label: 'الصافي',
+                                    data: net,
+                                    borderColor: '#0f172a',
+                                    backgroundColor: 'rgba(15, 23, 42, 0.08)',
+                                    fill: true,
+                                    tension: 0.28,
+                                    borderWidth: 3,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 5
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top',
+                                    align: 'start',
+                                    rtl: true,
+                                    labels: {
+                                        usePointStyle: true,
+                                        boxWidth: 10,
+                                        boxHeight: 10,
+                                        color: rootStyle.getPropertyValue('--ink-secondary').trim(),
+                                        font: {
+                                            family: 'Tajawal',
+                                            size: 12,
+                                            weight: '600'
+                                        }
+                                    }
+                                },
+                                tooltip: {
+                                    rtl: true,
+                                    backgroundColor: '#0f172a',
+                                    titleFont: { family: 'Tajawal', weight: '700' },
+                                    bodyFont: { family: 'Tajawal' },
+                                    callbacks: {
+                                        label: function (context) {
+                                            return context.dataset.label + ': ' + formatStatisticsMoney(context.parsed.y);
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        color: rootStyle.getPropertyValue('--ink-muted').trim()
+                                    }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    grid: {
+                                        color: rootStyle.getPropertyValue('--border').trim()
+                                    },
+                                    ticks: {
+                                        color: rootStyle.getPropertyValue('--ink-muted').trim(),
+                                        callback: function (value) {
+                                            return Number(value).toLocaleString('ar-EG');
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }).catch(function () {
+                    statisticsChart = null;
+                });
+            }
+
+            if (exportButton && exportNode && !exportButton.dataset.exportBound) {
+                exportButton.dataset.exportBound = '1';
+                exportButton.addEventListener('click', function () {
+                    try {
+                        var exportPayload = JSON.parse(exportNode.textContent || '{}');
+                        var file = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+                        var url = URL.createObjectURL(file);
+                        var link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'statistics-report.json';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        URL.revokeObjectURL(url);
+                    } catch (error) {
+                        window.location.href = '/statistics';
+                    }
+                });
+            }
+        }
+
+        function initStatisticsPage(scope) {
+            var root = scope || document;
+            var canvas = root.querySelector('#statistics-finance-chart');
+            var dataNode = root.querySelector('#statistics-chart-data');
+            var exportNode = root.querySelector('#statistics-export-data');
+            var exportButton = root.querySelector('[data-statistics-export]');
+            var emptyState = root.querySelector('.statistics-chart-empty');
+            var fallbackNode = root.querySelector('.statistics-chart-fallback');
+            var summaryNode = root.querySelector('.statistics-chart-panel .statistics-section-head span');
+
+            if (statisticsChart) {
+                statisticsChart.destroy();
+                statisticsChart = null;
+            }
+
+            clearStatisticsFallbackChart(fallbackNode);
+
+            if (canvas && dataNode) {
+                ensureStatisticsChartLibrary().then(function () {
+                    if (!root.contains(canvas)) return;
+
+                    var chartPayload = JSON.parse(dataNode.textContent || '{}');
+                    var labels = Array.isArray(chartPayload.dates) ? chartPayload.dates : (Array.isArray(chartPayload.labels) ? chartPayload.labels : []);
+                    var sales = Array.isArray(chartPayload.sales) ? chartPayload.sales.map(Number) : [];
+                    var renewals = Array.isArray(chartPayload.renewals) ? chartPayload.renewals.map(Number) : [];
+                    var deposits = Array.isArray(chartPayload.deposits) ? chartPayload.deposits.map(Number) : [];
+                    var withdrawals = Array.isArray(chartPayload.withdrawals) ? chartPayload.withdrawals.map(Number) : [];
+                    var net = Array.isArray(chartPayload.net) ? chartPayload.net.map(Number) : [];
+                    var rootStyle = getComputedStyle(document.documentElement);
+                    var hasData = Boolean(chartPayload.has_data);
+                    var exportPayload = {};
+                    var fallbackMode = false;
+
+                    try {
+                        exportPayload = exportNode ? JSON.parse(exportNode.textContent || '{}') : {};
+                    } catch (error) {
+                        exportPayload = {};
+                    }
+
+                    if (!hasData) {
+                        hasData = [sales, renewals, deposits, withdrawals, net].some(function (series) {
+                            return Array.isArray(series) && series.some(function (value) {
+                                return Number(value || 0) !== 0;
+                            });
+                        });
+                    }
+
+                    if ((!labels.length || !hasData) && exportPayload.overview) {
+                        var overview = exportPayload.overview || {};
+                        var fallbackSales = Number(overview.total_sales || 0);
+                        var fallbackRenewals = Number(overview.total_renewals || 0);
+                        var fallbackDeposits = Number(overview.total_deposits || 0);
+                        var fallbackWithdrawals = Number(overview.total_withdrawals || 0);
+                        var fallbackNet = Number(overview.balance || overview.total_income || 0);
+                        var hasFallbackTotals = [fallbackSales, fallbackRenewals, fallbackDeposits, fallbackWithdrawals, fallbackNet].some(function (value) {
+                            return Number(value || 0) !== 0;
+                        });
+
+                        if (hasFallbackTotals) {
+                            labels = ['الإجمالي'];
+                            sales = [fallbackSales];
+                            renewals = [fallbackRenewals];
+                            deposits = [fallbackDeposits];
+                            withdrawals = [fallbackWithdrawals];
+                            net = [fallbackNet];
+                            hasData = true;
+                            fallbackMode = true;
+                            if (summaryNode) {
+                                summaryNode.textContent = 'إجمالي النظام • عرض بديل لعدم توفر بيانات زمنية صالحة للرسم';
+                            }
+                        }
+                    }
+
+                    if (!labels.length || !hasData) {
+                        canvas.hidden = true;
+                        clearStatisticsFallbackChart(fallbackNode);
+                        if (emptyState) emptyState.hidden = false;
+                        return;
+                    }
+
+                    canvas.hidden = false;
+                    clearStatisticsFallbackChart(fallbackNode);
+                    if (emptyState) emptyState.hidden = true;
+
+                    var datasets = buildStatisticsDatasets(sales, renewals, deposits, withdrawals, net);
+
+                    // Generate gradient for the net fill if it's a line chart
+                    var canvasCtx = canvas.getContext("2d");
+                    var netGradient = canvasCtx.createLinearGradient(0, 0, 0, 400);
+                    netGradient.addColorStop(0, 'rgba(15, 23, 42, 0.2)');
+                    netGradient.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+
+                    try {
+                        statisticsChart = new Chart(canvas, {
+                            type: fallbackMode ? 'bar' : 'line',
+                            data: {
+                                labels: labels,
+                                datasets: datasets.map(function (dataset) {
+                                    var isNet = dataset.label === 'الصافي';
+                                    var barBg = dataset.borderColor;
+                                    var lineBg = isNet ? netGradient : dataset.backgroundColor;
+                                    
+                                    return {
+                                        label: dataset.label,
+                                        data: dataset.values,
+                                        borderColor: fallbackMode ? 'transparent' : dataset.borderColor,
+                                        backgroundColor: fallbackMode ? barBg : lineBg,
+                                        fill: isNet ? !fallbackMode : false,
+                                        tension: 0.4,
+                                        borderWidth: fallbackMode ? 0 : 2.5,
+                                        borderRadius: fallbackMode ? 6 : 0,
+                                        maxBarThickness: 48,
+                                        pointRadius: fallbackMode ? 0 : (isNet ? 0 : 4),
+                                        pointBackgroundColor: '#ffffff',
+                                        pointBorderColor: dataset.borderColor,
+                                        pointBorderWidth: 2,
+                                        pointHoverRadius: 6,
+                                        pointHoverBackgroundColor: dataset.borderColor,
+                                        pointHoverBorderColor: '#ffffff',
+                                        pointHoverBorderWidth: 2
+                                    };
+                                })
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: {
+                                    mode: 'index',
+                                    intersect: false
+                                },
+                                plugins: {
+                                    legend: {
+                                        display: true,
+                                        position: 'top',
+                                        align: 'start',
+                                        labels: {
+                                            usePointStyle: true,
+                                            boxWidth: 8,
+                                            boxHeight: 8,
+                                            padding: 20,
+                                            color: rootStyle.getPropertyValue('--ink-secondary').trim(),
+                                            font: {
+                                                family: 'Tajawal, sans-serif',
+                                                size: 13,
+                                                weight: '600'
+                                            }
+                                        }
+                                    },
+                                    tooltip: {
+                                        rtl: true,
+                                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                                        titleFont: { family: 'Tajawal, sans-serif', weight: '700', size: 14 },
+                                        bodyFont: { family: 'Tajawal, sans-serif', size: 13 },
+                                        padding: 12,
+                                        cornerRadius: 8,
+                                        displayColors: true,
+                                        boxPadding: 6,
+                                        callbacks: {
+                                            label: function (context) {
+                                                return context.dataset.label + ': ' + Number(context.parsed.y).toLocaleString('ar-EG');
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        grid: {
+                                            display: false
+                                        },
+                                        ticks: {
+                                            color: rootStyle.getPropertyValue('--ink-muted').trim(),
+                                            font: { family: 'Tajawal, sans-serif' }
+                                        }
+                                    },
+                                    y: {
+                                        beginAtZero: true,
+                                        border: { display: false },
+                                        grid: {
+                                            color: rootStyle.getPropertyValue('--border').trim(),
+                                            drawTicks: false
+                                        },
+                                        ticks: {
+                                            color: rootStyle.getPropertyValue('--ink-muted').trim(),
+                                            font: { family: 'Tajawal, sans-serif' },
+                                            padding: 10,
+                                            callback: function (value) {
+                                                if (Number(value) === 0) return '0';
+                                                if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
+                                                if (value >= 1000) return (value / 1000).toFixed(1) + 'k';
+                                                return Number(value).toLocaleString('ar-EG');
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    } catch (chartError) {
+                        canvas.hidden = true;
+                        renderStatisticsFallbackChart(fallbackNode, labels, datasets, function(v){ return Number(v).toLocaleString('ar-EG'); });
+                        if (emptyState) emptyState.hidden = true;
+                    }
+                }).catch(function () {
+                    statisticsChart = null;
+                    if (canvas) canvas.hidden = true;
+
+                    var fallbackPayload = {};
+                    try {
+                        fallbackPayload = exportNode ? JSON.parse(exportNode.textContent || '{}') : {};
+                    } catch (error) {
+                        fallbackPayload = {};
+                    }
+
+                    if (fallbackPayload.overview) {
+                        var overview = fallbackPayload.overview || {};
+                        var fallbackDatasets = buildStatisticsDatasets(
+                            [Number(overview.total_sales || 0)],
+                            [Number(overview.total_renewals || 0)],
+                            [Number(overview.total_deposits || 0)],
+                            [Number(overview.total_withdrawals || 0)],
+                            [Number(overview.balance || overview.total_income || 0)]
+                        );
+                        var hasFallbackData = fallbackDatasets.some(function (dataset) {
+                            return (dataset.values || []).some(function (value) {
+                                return Number(value || 0) !== 0;
+                            });
+                        });
+
+                        if (hasFallbackData) {
+                            renderStatisticsFallbackChart(fallbackNode, ['الإجمالي'], fallbackDatasets, function(v) { return Number(v).toLocaleString('ar-EG'); });
+                            if (summaryNode) {
+                                summaryNode.textContent = 'إجمالي النظام • عرض بديل لعدم توفر مكتبة الرسم';
+                            }
+                            if (emptyState) emptyState.hidden = true;
+                            return;
+                        }
+                    }
+
+                    clearStatisticsFallbackChart(fallbackNode);
+                    if (emptyState) emptyState.hidden = false;
+
+                });
+            }
+            if (exportButton && exportNode && !exportButton.dataset.exportBound) {
+                exportButton.dataset.exportBound = '1';
+                exportButton.addEventListener('click', function () {
+                    try {
+                        var exportPayload = JSON.parse(exportNode.textContent || '{}');
+                        var file = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+                        var url = URL.createObjectURL(file);
+                        var link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'statistics-report.json';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        URL.revokeObjectURL(url);
+                    } catch (error) {
+                        window.location.href = '/statistics';
+                    }
+                });
+            }
+        }
+
+        function setSubmittingState(form, isSubmitting, submitter) {
+            form.classList.toggle("is-submitting", !!isSubmitting);
+            form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (button) {
+                if (isSubmitting) {
+                    if (!button.dataset.originalLabel) {
+                        button.dataset.originalLabel = button.innerHTML;
+                    }
+                    button.disabled = true;
+                    if (!submitter || button === submitter) {
+                        var loadingText = button.getAttribute("data-loading-text") || form.getAttribute("data-loading-text") || "جارِ الحفظ...";
+                        button.innerHTML = '<span class="spinner"></span><span>' + loadingText + '</span>';
+                    }
+                } else {
+                    button.disabled = false;
+                    if (button.dataset.originalLabel) {
+                        button.innerHTML = button.dataset.originalLabel;
+                    }
+                }
+            });
+        }
+
+        function decorateRemoteContent(targetSelector) {
+            if (!remoteContent) return;
+            remoteContent.querySelectorAll("form").forEach(function (form) {
+                form.setAttribute("data-live-page-submit", "1");
+                form.dataset.remoteTarget = targetSelector || "";
+                var modalInput = form.querySelector('input[name="modal_mode"]');
+                if (!modalInput) {
+                    modalInput = document.createElement("input");
+                    modalInput.type = "hidden";
+                    modalInput.name = "modal_mode";
+                    modalInput.value = "1";
+                    form.appendChild(modalInput);
+                } else {
+                    modalInput.value = "1";
+                }
+            });
+            remoteContent.querySelectorAll('.surface-card__link[href]').forEach(function (link) {
+                if (!link.getAttribute("href")) return;
+                link.setAttribute("data-close-remote-dialog", "1");
+            });
+        }
+
+        async function fetchDocument(url, options) {
+            var response = await fetch(url, options || {});
+            var text = await response.text();
+            var doc = new DOMParser().parseFromString(text, "text/html");
+            return { response: response, doc: doc };
+        }
+
+        async function refreshDocumentAfterPost(url) {
+            return fetchDocument(url, {
+                method: "GET",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
+        }
+
+        async function openRemoteModal(url, targetSelector) {
+            if (!remoteDialog || !remoteContent || !url || !targetSelector) {
+                window.location.href = url;
+                return;
+            }
+            remoteDialog.dataset.remoteTarget = targetSelector;
+            setDialogLoading(true);
+            window.PanelUI.openDialogById("remote-action-dialog");
+            try {
+                var payload = await fetchDocument(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+                var target = payload.doc.querySelector(targetSelector);
+                if (!target) {
+                    window.location.href = url;
+                    return;
+                }
+                remoteContent.innerHTML = target.outerHTML;
+                decorateRemoteContent(targetSelector);
+                setDialogLoading(false);
+            } catch (error) {
+                window.location.href = url;
+            }
+        }
+
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest("[data-remote-modal]");
+            if (!trigger) return;
+            var url = trigger.getAttribute("href") || trigger.getAttribute("data-url");
+            var targetSelector = trigger.getAttribute("data-remote-target");
+            if (!url || !targetSelector) return;
+            event.preventDefault();
+            openRemoteModal(url, targetSelector);
+        });
+
+        document.addEventListener("click", function (event) {
+            var closeLink = event.target.closest("[data-close-remote-dialog]");
+            if (!closeLink || !remoteDialog) return;
+            event.preventDefault();
+            window.PanelUI.closeDialog(remoteDialog);
+        });
+
+        document.addEventListener("submit", function (event) {
+            var form = event.target.closest("form[data-confirm-title]");
+            if (!form) return;
+            if (form.dataset.confirmArmed === "1") {
+                delete form.dataset.confirmArmed;
+                return;
+            }
+            event.preventDefault();
+            pendingConfirmForm = form;
+            pendingConfirmSubmitter = event.submitter || null;
+            if (confirmTitle) confirmTitle.textContent = form.getAttribute("data-confirm-title") || "تأكيد العملية";
+            if (confirmText) confirmText.textContent = form.getAttribute("data-confirm-text") || form.getAttribute("data-confirm-message") || "هل أنت متأكد من المتابعة؟";
+            if (confirmSubmit) {
+                confirmSubmit.textContent = form.getAttribute("data-confirm-submit-label") || "تأكيد";
+            }
+            if (confirmAltSubmit) {
+                var altLabel = form.getAttribute("data-confirm-alt-submit-label") || "";
+                confirmAltSubmit.textContent = altLabel || "تأكيد";
+                confirmAltSubmit.hidden = !altLabel;
+            }
+            if (window.PanelUI) {
+                window.PanelUI.openDialogById("confirm-action-dialog");
+            }
+        });
+
+        function submitPendingConfirm(fieldName, fieldValue) {
+            if (!pendingConfirmForm) return;
+            if (fieldName) {
+                var field = pendingConfirmForm.querySelector('[name="' + fieldName.replace(/"/g, '\\"') + '"]');
+                if (field) field.value = fieldValue || "";
+            }
+            pendingConfirmForm.dataset.confirmArmed = "1";
+            if (window.PanelUI) {
+                window.PanelUI.closeDialog(confirmDialog);
+            }
+            if (pendingConfirmSubmitter && typeof pendingConfirmForm.requestSubmit === "function") {
+                pendingConfirmForm.requestSubmit(pendingConfirmSubmitter);
+            } else {
+                pendingConfirmForm.requestSubmit();
+            }
+            pendingConfirmForm = null;
+            pendingConfirmSubmitter = null;
+        }
+
+        if (confirmSubmit) {
+            confirmSubmit.addEventListener("click", function () {
+                submitPendingConfirm(
+                    pendingConfirmForm ? pendingConfirmForm.getAttribute("data-confirm-submit-field") : "",
+                    pendingConfirmForm ? pendingConfirmForm.getAttribute("data-confirm-submit-value") : ""
+                );
+            });
+        }
+
+        if (confirmAltSubmit) {
+            confirmAltSubmit.addEventListener("click", function () {
+                submitPendingConfirm(
+                    pendingConfirmForm ? pendingConfirmForm.getAttribute("data-confirm-alt-submit-field") : "",
+                    pendingConfirmForm ? pendingConfirmForm.getAttribute("data-confirm-alt-submit-value") : ""
+                );
+            });
+        }
+
+        document.addEventListener("submit", function (event) {
+            var form = event.target.closest("form[data-live-page-submit]");
+            if (!form) return;
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            var submitter = event.submitter || null;
+            ensureInlineContextField(form, submitter);
+            var method = (form.getAttribute("method") || "get").toUpperCase();
+            var insideRemoteDialog = !!form.closest("#remote-action-dialog");
+            var parentDialog = form.closest("dialog.app-dialog");
+            var keepDialogId = form.dataset.keepDialogAfterSubmit || "";
+            var shouldKeepParentDialog = !!(parentDialog && keepDialogId);
+            setSubmittingState(form, true, submitter);
+
+            var options = {
+                method: method,
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+            };
+            var requestUrl = form.getAttribute("action") || window.location.href;
+            if (method === "GET") {
+                requestUrl = buildUrlWithForm(form, submitter);
+            } else {
+                options.headers["X-CSRF-Token"] = csrfToken();
+                options.body = buildFormData(form, submitter);
+                if (!options.body.get("_csrf_token")) {
+                    options.body.append("_csrf_token", csrfToken());
+                }
+            }
+
+            fetchDocument(requestUrl, options).then(async function (payload) {
+                var finalUrl = payload.response.url || requestUrl;
+                var finalParsed = new URL(finalUrl, window.location.origin);
+                if (method !== "GET") {
+                    var hasInlineFlash = documentHasInlineFlashPayload(payload.doc);
+                    var hasKeptDialogResponse = false;
+                    if (shouldKeepParentDialog && payload.doc) {
+                        var keptDialog = payload.doc.getElementById(keepDialogId);
+                        hasKeptDialogResponse = !!(keptDialog && keptDialog.hasAttribute("open"));
+                    }
+                    if (!hasInlineFlash && !hasKeptDialogResponse) {
+                        try {
+                            payload = await refreshDocumentAfterPost(finalUrl);
+                            finalUrl = payload.response.url || finalUrl;
+                            finalParsed = new URL(finalUrl, window.location.origin);
+                        } catch (error) {
+                            /* fall back to the first response if the follow-up fetch fails */
+                        }
+                    }
+                }
+                if (insideRemoteDialog) {
+                    var targetSelector = form.dataset.remoteTarget || remoteDialog.dataset.remoteTarget || "";
+                    var shouldKeepModal = finalParsed.pathname.indexOf("/edit") !== -1 && !!targetSelector;
+                    if (!shouldKeepModal && finalParsed.hash && finalParsed.hash === targetSelector) {
+                        shouldKeepModal = true;
+                    }
+                    if (shouldKeepModal && targetSelector) {
+                        var refreshedTarget = payload.doc.querySelector(targetSelector);
+                        if (refreshedTarget) {
+                            remoteContent.innerHTML = refreshedTarget.outerHTML;
+                            decorateRemoteContent(targetSelector);
+                            setDialogLoading(false);
+                            return;
+                        }
+                    }
+                }
+
+                var nextDialogShouldOpen = false;
+                if (shouldKeepParentDialog && payload.doc) {
+                    var nextDialog = payload.doc.getElementById(keepDialogId);
+                    nextDialogShouldOpen = !!(nextDialog && nextDialog.hasAttribute("open"));
+                }
+                var syncFinalUrl = nextDialogShouldOpen && form.dataset.keepDialogHistoryUrl ? form.dataset.keepDialogHistoryUrl : finalUrl;
+                syncPageDocument(payload.doc, syncFinalUrl);
+                if (nextDialogShouldOpen && window.PanelUI) {
+                    window.PanelUI.openDialogById(keepDialogId);
+                } else if (parentDialog && window.PanelUI) {
+                    window.PanelUI.closeDialog(parentDialog);
+                }
+                if (insideRemoteDialog && window.PanelUI) {
+                    window.PanelUI.closeDialog(remoteDialog);
+                }
+            }).catch(function () {
+                if (!insideRemoteDialog) {
+                    form.submit();
+                }
+            }).finally(function () {
+                setSubmittingState(form, false);
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            var liveLink = event.target.closest("a[data-live-page]");
+            if (!liveLink) return;
+            var href = liveLink.getAttribute("href");
+            if (!href) return;
+            event.preventDefault();
+            fetchDocument(href, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+                .then(function (payload) {
+                    syncPageDocument(payload.doc, payload.response.url || href);
+                })
+                .catch(function () {
+                    window.location.href = href;
+                });
+        });
+
+        document.addEventListener("input", function (event) {
+            var field = event.target.closest("[data-live-immediate]");
+            if (!field) return;
+            var form = field.form;
+            if (!form || !form.matches("form[data-live-page-submit]")) return;
+            var existingTimer = formTimers.get(form);
+            if (existingTimer) {
+                window.clearTimeout(existingTimer);
+            }
+            formTimers.set(form, window.setTimeout(function () {
+                form.requestSubmit();
+            }, 240));
+        });
+
+        document.addEventListener("change", function (event) {
+            var field = event.target.closest("[data-live-immediate]");
+            if (!field) return;
+            var form = field.form;
+            if (!form || !form.matches("form[data-live-page-submit]")) return;
+            form.requestSubmit();
+        });
+
+        enhanceWithdrawalMenus(document);
+        initStatisticsPage(document);
+        renderInlineFlash(document);
+        document.addEventListener("panel:content-replaced", function () {
+            enhanceWithdrawalMenus(document);
+            initStatisticsPage(document);
+            renderInlineFlash(document);
+        });
+    })();
+
+    (function () {
+        var scrollKey = "ai-zone-preserved-scroll";
+        var armedKey = "ai-zone-preserve-on-next-load";
+
+        function rememberScroll() {
+            try {
+                sessionStorage.setItem(scrollKey, String(window.scrollY || window.pageYOffset || 0));
+                sessionStorage.setItem(armedKey, "1");
+            } catch (error) {
+                /* ignore storage failures */
+            }
+        }
+
+        function restoreScroll() {
+            try {
+                if (window.location.hash) return;
+                if (sessionStorage.getItem(armedKey) !== "1") return;
+                var raw = sessionStorage.getItem(scrollKey);
+                sessionStorage.removeItem(armedKey);
+                sessionStorage.removeItem(scrollKey);
+                var position = Number(raw || "0");
+                if (!Number.isFinite(position) || position <= 0) return;
+                requestAnimationFrame(function () {
+                    window.scrollTo({ top: position, left: 0, behavior: "auto" });
+                });
+            } catch (error) {
+                /* ignore storage failures */
+            }
+        }
+
+        document.addEventListener("click", function (event) {
+            var link = event.target.closest("[data-preserve-scroll]");
+            if (!link) return;
+            if (link.target && link.target !== "_self") return;
+            if (link.hash) return;
+            rememberScroll();
+        });
+
+        document.addEventListener("submit", function (event) {
+            var form = event.target.closest("form[data-preserve-scroll]");
+            if (!form) return;
+            rememberScroll();
+        });
+
+        restoreScroll();
+    })();
+
+    (function () {
+        var root = document.documentElement;
+        var sidebar = document.querySelector('.sidebar');
+        var toggle = document.getElementById('mobile-nav-toggle');
+        var backdrop = document.getElementById('sidebar-backdrop');
+        if (!sidebar || !toggle || !backdrop) return;
+
+        sidebar.id = 'app-sidebar';
+
+        function isMobile() {
+            return window.matchMedia('(max-width: 980px)').matches;
+        }
+
+        function setOpenState(isOpen) {
+            if (!isMobile()) {
+                root.classList.remove('nav-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                backdrop.hidden = true;
+                return;
+            }
+            root.classList.toggle('nav-open', isOpen);
+            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            backdrop.hidden = !isOpen;
+        }
+
+        toggle.addEventListener('click', function () {
+            setOpenState(!root.classList.contains('nav-open'));
+        });
+
+        backdrop.addEventListener('click', function () {
+            setOpenState(false);
+        });
+
+        sidebar.addEventListener('click', function (event) {
+            var navLink = event.target.closest('.sidebar-link');
+            if (!navLink || !isMobile()) return;
+            window.setTimeout(function () {
+                setOpenState(false);
+            }, 20);
+        });
+
+        window.addEventListener('resize', function () {
+            if (!isMobile()) {
+                setOpenState(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                setOpenState(false);
+            }
+        });
+
+        setOpenState(false);
+    })();
+
+    (function () {
+        var root = document.documentElement;
+        var button = document.getElementById("lang-toggle");
+        if (!button) return;
+
+        function applyLanguage(mode) {
+            var nextMode = mode === "en" ? "en" : "ar";
+            root.setAttribute("lang", nextMode);
+            root.setAttribute("dir", nextMode === "en" ? "ltr" : "rtl");
+            button.textContent = nextMode === "en" ? "AR" : "EN";
+            button.setAttribute("title", nextMode === "en" ? "Switch to Arabic layout" : "Switch to English layout");
+            button.setAttribute("aria-label", nextMode === "en" ? "Switch to Arabic layout" : "Switch to English layout");
+        }
+
+        var savedLanguage = "ar";
+        try {
+            savedLanguage = localStorage.getItem("panel-language") || root.getAttribute("lang") || "ar";
+        } catch (error) {
+            savedLanguage = root.getAttribute("lang") || "ar";
+        }
+
+        applyLanguage(savedLanguage);
+
+        button.addEventListener("click", function () {
+            var nextLanguage = root.getAttribute("lang") === "en" ? "ar" : "en";
+            applyLanguage(nextLanguage);
+            try {
+                localStorage.setItem("panel-language", nextLanguage);
+            } catch (error) {
+                /* ignore storage failures */
+            }
+        });
+    })();
+
+    (function () {
+        var root = document.documentElement;
+        var button = document.getElementById("theme-toggle");
+        if (!button) {
+            root.setAttribute("data-ui-ready", "1");
+            return;
+        }
+
+        var moonIcon = button.querySelector(".icon-moon");
+        var sunIcon = button.querySelector(".icon-sun");
+
+        function applyTheme(theme) {
+            var nextTheme = theme === "dark" ? "dark" : "light";
+            root.setAttribute("data-theme", nextTheme);
+            root.style.colorScheme = nextTheme;
+            root.style.backgroundColor = nextTheme === "dark" ? "#0c0f17" : "#f8f9fb";
+            button.setAttribute("aria-label", nextTheme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن");
+            button.setAttribute("title", nextTheme === "dark" ? "الوضع الداكن" : "الوضع الفاتح");
+            if (moonIcon) {
+                moonIcon.style.display = nextTheme === "dark" ? "none" : "";
+            }
+            if (sunIcon) {
+                sunIcon.style.display = nextTheme === "dark" ? "" : "none";
+            }
+        }
+
+        var savedTheme = "light";
+        try {
+            savedTheme = localStorage.getItem("theme") || root.getAttribute("data-theme") || "light";
+        } catch (error) {
+            savedTheme = root.getAttribute("data-theme") || "light";
+        }
+
+        applyTheme(savedTheme);
+
+        button.addEventListener("click", function () {
+            var currentTheme = root.getAttribute("data-theme") || "light";
+            var nextTheme = currentTheme === "dark" ? "light" : "dark";
+            applyTheme(nextTheme);
+            try {
+                localStorage.setItem("theme", nextTheme);
+            } catch (error) {
+                /* ignore storage failures */
+            }
+        });
+    })();
+
+    document.documentElement.setAttribute("data-ui-ready", "1");
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

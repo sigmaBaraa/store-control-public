@@ -1,0 +1,2010 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .platform-shell {
+    --pa-bg: #f7f9fd;
+    --pa-card: #ffffff;
+    --pa-card-soft: #f8faff;
+    --pa-border: rgba(148, 163, 184, 0.16);
+    --pa-text: #0f172a;
+    --pa-muted: #64748b;
+    --pa-primary: #4f46e5;
+    --pa-primary-soft: #eef2ff;
+    --pa-success: #047857;
+    --pa-success-soft: #ecfdf5;
+    --pa-warn: #c2410c;
+    --pa-warn-soft: #fff7ed;
+    --pa-danger: #b91c1c;
+    --pa-danger-soft: #fef2f2;
+  }
+  :root[data-theme="dark"] .platform-shell {
+    --pa-bg: #0f172a;
+    --pa-card: #0f172a;
+    --pa-card-soft: #111827;
+    --pa-border: rgba(148, 163, 184, 0.14);
+    --pa-text: #f8fafc;
+    --pa-muted: #cbd5e1;
+    --pa-primary: #818cf8;
+    --pa-primary-soft: rgba(79, 70, 229, 0.18);
+    --pa-success: #86efac;
+    --pa-success-soft: rgba(16, 185, 129, 0.16);
+    --pa-warn: #fdba74;
+    --pa-warn-soft: rgba(245, 158, 11, 0.16);
+    --pa-danger: #fca5a5;
+    --pa-danger-soft: rgba(239, 68, 68, 0.16);
+  }
+  .platform-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    padding-bottom: 1.25rem;
+  }
+  .platform-hero-clean {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.15rem;
+    padding: 1.65rem 1.7rem;
+    border: 1px solid rgba(99, 102, 241, 0.14);
+    border-radius: 1.75rem;
+    background:
+      radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 32%),
+      linear-gradient(135deg, rgba(255,255,255,0.97), rgba(244,247,255,0.95));
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.06);
+  }
+  .platform-hero-clean--compact {
+    padding: 1.25rem 1.35rem;
+    border-radius: 1.45rem;
+  }
+  .platform-hero-clean h2 {
+    margin: 0;
+    font-size: clamp(1.55rem, 2vw, 2rem);
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.03em;
+  }
+  .platform-hero-clean p {
+    margin: 0.5rem 0 0;
+    max-width: 50rem;
+    color: #64748b;
+    line-height: 1.95;
+  }
+  .platform-actions-inline {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    direction: rtl;
+  }
+  .platform-actions-inline .button-add-primary,
+  .platform-actions-inline .button-secondary,
+  .platform-actions-inline .button-danger {
+    min-height: 2.9rem;
+  }
+  .platform-actions-inline > * {
+    flex: 0 0 auto;
+  }
+  .platform-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.7rem;
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    background: rgba(79, 70, 229, 0.08);
+    color: #4338ca;
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+  .platform-kicker::before {
+    content: "";
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .platform-meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.95rem;
+  }
+  .platform-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(255, 255, 255, 0.88);
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .platform-alert-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 0.95rem;
+  }
+  .platform-alert-card, .platform-health-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: #fff;
+    padding: 1.05rem 1.1rem;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+  }
+  .platform-alert-card::before, .platform-health-card::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: rgba(99, 102, 241, 0.34);
+  }
+  .platform-alert-card strong, .platform-health-card strong {
+    display: block;
+    font-size: 1.6rem;
+    margin-top: 0.45rem;
+    color: #0f172a;
+    letter-spacing: -0.03em;
+  }
+  .platform-alert-card span, .platform-health-card span { color: #64748b; font-size: 0.92rem; }
+  .platform-alert-card--danger { border-color: rgba(239, 68, 68, 0.22); background: linear-gradient(180deg, #fff, #fff5f5); }
+  .platform-alert-card--danger::before { background: rgba(220, 38, 38, 0.7); }
+  .platform-alert-card--warn { border-color: rgba(245, 158, 11, 0.22); background: linear-gradient(180deg, #fff, #fffaf0); }
+  .platform-alert-card--warn::before { background: rgba(217, 119, 6, 0.72); }
+  .platform-alert-card--info { border-color: rgba(59, 130, 246, 0.18); background: linear-gradient(180deg, #fff, #eff6ff); }
+  .platform-alert-card--info::before { background: rgba(37, 99, 235, 0.65); }
+  .platform-grid-2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; }
+  .platform-grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 1rem; }
+  .platform-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.35rem;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.05);
+  }
+  .platform-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+  .platform-chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .platform-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .platform-chip--warn { background: #fff7ed; color: #c2410c; }
+  .platform-chip--danger { background: #fef2f2; color: #b91c1c; }
+  .platform-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(280px, 1.6fr) repeat(2, minmax(150px, 0.7fr)) auto;
+    gap: 0.75rem;
+    align-items: end;
+  }
+  .platform-filter-bar--audit { grid-template-columns: repeat(5, minmax(120px, 1fr)) auto auto; }
+  .platform-filter-shell {
+    border-radius: 1.2rem;
+    padding: 1rem;
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(255, 255, 255, 0.98));
+    border: 1px solid rgba(148, 163, 184, 0.15);
+  }
+  .platform-filter-shell .field span {
+    display: block;
+    margin-bottom: 0.38rem;
+    color: #475569;
+    font-weight: 800;
+  }
+  .platform-filter-actions {
+    display: flex;
+    gap: 0.65rem;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .platform-results-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+  }
+  .platform-results-strip p {
+    margin: 0;
+    color: #64748b;
+  }
+  .platform-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .platform-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.84rem;
+    font-weight: 900;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .platform-table td, .platform-table th { vertical-align: top; }
+  .platform-table tbody tr:nth-child(even) td { background: rgba(248, 250, 252, 0.55); }
+  .platform-table tbody tr:hover td { background: rgba(238, 242, 255, 0.68); }
+  .platform-table__meta { color: #64748b; font-size: 0.9rem; margin-top: 0.2rem; display: block; }
+  .platform-table__technical {
+    direction: ltr;
+    text-align: left;
+    font-family: Consolas, monospace;
+    font-size: 0.82rem;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 0.75rem;
+    padding: 0.28rem 0.48rem;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .platform-card-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .platform-row-card {
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, #fff, rgba(248, 250, 252, 0.82));
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .platform-row-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.07);
+  }
+  .platform-row-card--danger {
+    border-color: rgba(239, 68, 68, 0.22);
+    background: linear-gradient(180deg, #fff, rgba(254, 242, 242, 0.72));
+  }
+  .platform-row-card--warn {
+    border-color: rgba(245, 158, 11, 0.22);
+    background: linear-gradient(180deg, #fff, rgba(255, 247, 237, 0.72));
+  }
+  .platform-row-card summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1rem 1.05rem;
+  }
+  .platform-row-card summary::-webkit-details-marker {
+    display: none;
+  }
+  .platform-row-card__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(180px, 0.9fr) auto;
+    gap: 0.9rem;
+    align-items: center;
+  }
+  .platform-row-card__title {
+    min-width: 0;
+  }
+  .platform-row-card__title strong {
+    display: block;
+    font-size: 1.02rem;
+    color: #0f172a;
+  }
+  .platform-row-card__title small {
+    display: block;
+    margin-top: 0.28rem;
+    color: #64748b;
+    line-height: 1.75;
+  }
+  .platform-row-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .platform-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+  .platform-row-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .platform-expand-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: #fff;
+    color: #475569;
+    transition: transform .16s ease, background-color .16s ease, color .16s ease;
+  }
+  details[open] .platform-expand-toggle {
+    transform: rotate(180deg);
+    background: #eef2ff;
+    color: #4338ca;
+  }
+  .platform-row-card__body {
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    padding: 1rem 1.05rem 1.1rem;
+    background: rgba(255, 255, 255, 0.7);
+  }
+  .platform-row-card__body-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  .platform-row-card__block {
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 14px;
+    padding: 0.85rem 0.95rem;
+    background: #fff;
+  }
+  .platform-row-card__block h4 {
+    margin: 0 0 0.55rem;
+    color: #0f172a;
+    font-size: 0.96rem;
+  }
+  .platform-row-card__block p,
+  .platform-row-card__block small {
+    margin: 0;
+    color: #64748b;
+    line-height: 1.8;
+  }
+  .platform-badge-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    background: #f1f5f9;
+    color: #334155;
+  }
+  .platform-badge-soft--ok { background: #ecfdf5; color: #047857; }
+  .platform-badge-soft--warn { background: #fff7ed; color: #c2410c; }
+  .platform-badge-soft--danger { background: #fef2f2; color: #b91c1c; }
+  .platform-badge-soft--neutral { background: #eef2ff; color: #4338ca; }
+  .platform-section-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 0.85rem;
+  }
+  .platform-section-head h3, .platform-section-head h2 { margin: 0; color: #0f172a; }
+  .platform-section-head p { margin: 0.3rem 0 0; color: #64748b; }
+  .platform-list-clean { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+  .platform-list-clean li {
+    padding: 1rem 1.05rem;
+    border-radius: 1.05rem;
+    border: 1px solid rgba(148,163,184,0.18);
+    background: linear-gradient(180deg, #fff, rgba(248, 250, 252, 0.72));
+  }
+  .platform-list-clean strong { color: #0f172a; }
+  .platform-list-clean small { display: block; margin-top: 0.35rem; color: #64748b; }
+  .platform-notification-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.85rem;
+    align-items: flex-start;
+  }
+  .platform-notification-item__body {
+    min-width: 0;
+    flex: 1;
+  }
+  .platform-notification-item__body p {
+    margin: 0.28rem 0 0;
+    color: #64748b;
+    line-height: 1.8;
+  }
+  .platform-notification-item__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-end;
+    min-width: 6.5rem;
+  }
+  .platform-detail-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .platform-data-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  .platform-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  .platform-data-card, .platform-action-box {
+    border: 1px solid rgba(148,163,184,0.16);
+    border-radius: 1.1rem;
+    padding: 1.05rem;
+    background: linear-gradient(180deg, #fff, rgba(248, 250, 252, 0.8));
+  }
+  .platform-data-card h4, .platform-action-box h4 {
+    margin: 0 0 0.8rem;
+    color: #0f172a;
+    font-size: 1rem;
+  }
+  .platform-action-box p { margin: 0 0 0.75rem; color: #64748b; line-height: 1.8; }
+  .platform-kv { display: grid; grid-template-columns: 140px 1fr; gap: 0.5rem 0.75rem; }
+  .platform-kv dt { color: #64748b; font-weight: 700; }
+  .platform-kv dd { margin: 0; color: #0f172a; word-break: break-word; }
+  .platform-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+  .platform-settings-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 1rem;
+  }
+  .platform-security-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 1rem;
+  }
+  .platform-session-list {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .platform-session-card {
+    border: 1px solid rgba(148,163,184,0.16);
+    background: linear-gradient(180deg, #fff, rgba(248,250,252,0.76));
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+  .platform-session-card__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8rem;
+    align-items: flex-start;
+    margin-bottom: 0.7rem;
+  }
+  .platform-session-card h4 {
+    margin: 0;
+    color: var(--pa-text);
+  }
+  .platform-session-card p {
+    margin: 0.18rem 0 0;
+    color: var(--pa-muted);
+  }
+  .platform-option-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .platform-option-card {
+    border: 1px solid rgba(148,163,184,0.15);
+    border-radius: 1rem;
+    padding: 0.95rem 1rem;
+    background: #fff;
+  }
+  .platform-option-card h4 {
+    margin: 0 0 0.28rem;
+    color: var(--pa-text);
+    font-size: 0.98rem;
+  }
+  .platform-option-card p {
+    margin: 0;
+    color: var(--pa-muted);
+    line-height: 1.8;
+  }
+  .platform-form-card {
+    border: 1px solid rgba(148,163,184,0.16);
+    border-radius: 1.15rem;
+    padding: 1.15rem;
+    background: linear-gradient(180deg, #fff, rgba(249,250,251,0.84));
+  }
+  .platform-form-card h3 {
+    margin: 0 0 0.25rem;
+    color: var(--pa-text);
+  }
+  .platform-form-card p {
+    margin: 0 0 1rem;
+    color: var(--pa-muted);
+  }
+  .platform-form-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    direction: rtl;
+  }
+  .platform-form-actions .platform-subtle-note {
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+  .platform-form-actions form {
+    display: flex;
+  }
+  .platform-form-actions > .button-add-primary,
+  .platform-form-actions > .button-secondary,
+  .platform-form-actions > .button-danger,
+  .platform-form-actions form,
+  .platform-form-actions form .button-add-primary,
+  .platform-form-actions form .button-secondary,
+  .platform-form-actions form .button-danger,
+  .platform-step-actions > .button-add-primary,
+  .platform-step-actions > .button-secondary,
+  .platform-step-actions > .button-danger {
+    min-width: 9rem;
+  }
+  .platform-secret-box {
+    border: 1px dashed rgba(99,102,241,0.35);
+    background: #eef2ff;
+    border-radius: 1rem;
+    padding: 0.95rem 1rem;
+  }
+  .platform-secret-box code {
+    direction: ltr;
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.7rem;
+    background: #fff;
+    color: #312e81;
+  }
+  .platform-stepper {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .platform-step {
+    flex: 1 1 180px;
+    min-width: 160px;
+    padding: 0.85rem 1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(148,163,184,0.2);
+    background: #fff;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background-color .16s ease;
+  }
+  .platform-step b { display: block; color: #111827; }
+  .platform-step small { color: #64748b; }
+  .platform-step:hover {
+    transform: translateY(-1px);
+    border-color: rgba(99,102,241,0.3);
+    box-shadow: 0 12px 24px rgba(15,23,42,0.08);
+  }
+  .platform-step.is-active { border-color: rgba(79,70,229,0.35); background: #eef2ff; }
+  .platform-step-panel { display: none; }
+  .platform-step-panel.is-active { display: block; }
+  .platform-step-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    direction: rtl;
+  }
+  .platform-step-actions > span {
+    flex: 1 1 auto;
+  }
+  .platform-filter-actions {
+    display: flex;
+    gap: 0.65rem;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    direction: rtl;
+  }
+  .platform-filter-actions .button-add-primary,
+  .platform-filter-actions .button-secondary {
+    min-width: 7.25rem;
+  }
+  .platform-action-box form {
+    display: flex;
+  }
+  .platform-results-strip .platform-actions-inline,
+  .platform-pagination .platform-actions-inline,
+  .platform-section-head .platform-actions-inline {
+    margin-top: 0.15rem;
+  }
+  .platform-action-box .button-add-primary,
+  .platform-action-box .button-secondary,
+  .platform-action-box .button-danger {
+    width: 100%;
+  }
+  .platform-email-source-form {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+  }
+  .platform-action-box .platform-email-source-form .button-secondary {
+    width: auto;
+    min-height: 2.35rem;
+    padding: 0.55rem 1rem;
+    justify-self: start;
+    font-size: 0.84rem;
+  }
+  .platform-email-source-form .check-row {
+    align-items: center;
+    gap: 0.55rem;
+    line-height: 1.7;
+  }
+  .platform-inline-form { display: inline; }
+  .platform-mini-mono { font-family: Consolas, monospace; font-size: 0.88rem; direction: ltr; }
+  .platform-pagination { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+  .platform-stack-tight { display: flex; flex-direction: column; gap: 0.5rem; }
+  .platform-subtle-note {
+    margin-top: 0.6rem;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+  :root[data-theme="dark"] .platform-hero-clean,
+  :root[data-theme="dark"] .platform-alert-card,
+  :root[data-theme="dark"] .platform-health-card,
+  :root[data-theme="dark"] .platform-row-card,
+  :root[data-theme="dark"] .platform-action-box,
+  :root[data-theme="dark"] .platform-option-card,
+  :root[data-theme="dark"] .platform-session-card,
+  :root[data-theme="dark"] .platform-data-card,
+  :root[data-theme="dark"] .platform-form-card,
+  :root[data-theme="dark"] .platform-step,
+  :root[data-theme="dark"] .platform-meta-pill,
+  :root[data-theme="dark"] .platform-stat-pill,
+  :root[data-theme="dark"] .platform-chip,
+  :root[data-theme="dark"] .platform-secret-box {
+    color: var(--pa-text);
+    border-color: rgba(148, 163, 184, 0.12) !important;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.96)) !important;
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.32);
+  }
+  :root[data-theme="dark"] .platform-hero-clean {
+    background:
+      radial-gradient(circle at top right, rgba(99, 102, 241, 0.22), transparent 32%),
+      linear-gradient(135deg, rgba(15,23,42,0.98), rgba(17,24,39,0.96)) !important;
+  }
+  :root[data-theme="dark"] .platform-hero-clean h2,
+  :root[data-theme="dark"] .platform-alert-card strong,
+  :root[data-theme="dark"] .platform-health-card strong,
+  :root[data-theme="dark"] .platform-list-clean strong,
+  :root[data-theme="dark"] .platform-row-card__title strong,
+  :root[data-theme="dark"] .platform-form-card h3,
+  :root[data-theme="dark"] .platform-data-card h4,
+  :root[data-theme="dark"] .platform-section-head h3,
+  :root[data-theme="dark"] .platform-section-head h2,
+  :root[data-theme="dark"] .platform-option-card h4,
+  :root[data-theme="dark"] .platform-action-box h4,
+  :root[data-theme="dark"] .platform-kv dd,
+  :root[data-theme="dark"] .platform-step b {
+    color: var(--pa-text) !important;
+  }
+  :root[data-theme="dark"] .platform-hero-clean p,
+  :root[data-theme="dark"] .platform-alert-card span,
+  :root[data-theme="dark"] .platform-health-card span,
+  :root[data-theme="dark"] .platform-list-clean small,
+  :root[data-theme="dark"] .platform-row-card__block small,
+  :root[data-theme="dark"] .platform-form-card p,
+  :root[data-theme="dark"] .platform-data-card p,
+  :root[data-theme="dark"] .platform-section-head p,
+  :root[data-theme="dark"] .platform-option-card p,
+  :root[data-theme="dark"] .platform-action-box p,
+  :root[data-theme="dark"] .platform-kv dt,
+  :root[data-theme="dark"] .platform-subtle-note,
+  :root[data-theme="dark"] .platform-step small,
+  :root[data-theme="dark"] .platform-table__technical,
+  :root[data-theme="dark"] .platform-mini-mono {
+    color: var(--pa-muted) !important;
+  }
+  :root[data-theme="dark"] .platform-badge-soft--ok {
+    background: rgba(16, 185, 129, 0.18) !important;
+    color: #86efac !important;
+  }
+  :root[data-theme="dark"] .platform-badge-soft--warn,
+  :root[data-theme="dark"] .platform-chip--warn {
+    background: rgba(245, 158, 11, 0.18) !important;
+    color: #fdba74 !important;
+  }
+  :root[data-theme="dark"] .platform-badge-soft--danger,
+  :root[data-theme="dark"] .platform-chip--danger {
+    background: rgba(239, 68, 68, 0.18) !important;
+    color: #fca5a5 !important;
+  }
+  :root[data-theme="dark"] .platform-badge-soft--neutral {
+    background: rgba(79, 70, 229, 0.18) !important;
+    color: #c7d2fe !important;
+  }
+  :root[data-theme="dark"] .platform-step.is-active {
+    border-color: rgba(129, 140, 248, 0.36) !important;
+    background: rgba(79, 70, 229, 0.2) !important;
+  }
+  :root[data-theme="dark"] .platform-filter-shell,
+  :root[data-theme="dark"] .platform-results-strip,
+  :root[data-theme="dark"] .platform-row-card__body,
+  :root[data-theme="dark"] .platform-row-card__block,
+  :root[data-theme="dark"] .platform-list-clean li,
+  :root[data-theme="dark"] .platform-data-card,
+  :root[data-theme="dark"] .platform-action-box,
+  :root[data-theme="dark"] .platform-session-card,
+  :root[data-theme="dark"] .platform-notification-item,
+  :root[data-theme="dark"] .platform-expand-toggle,
+  :root[data-theme="dark"] .platform-table__technical {
+    background: rgba(15, 23, 42, 0.9) !important;
+    border-color: rgba(148, 163, 184, 0.12) !important;
+    color: var(--pa-text) !important;
+  }
+  :root[data-theme="dark"] .platform-row-card--danger {
+    background: linear-gradient(180deg, rgba(69, 10, 10, 0.92), rgba(31, 41, 55, 0.96)) !important;
+    border-color: rgba(248, 113, 113, 0.2) !important;
+  }
+  :root[data-theme="dark"] .platform-row-card--warn {
+    background: linear-gradient(180deg, rgba(120, 53, 15, 0.86), rgba(31, 41, 55, 0.96)) !important;
+    border-color: rgba(251, 191, 36, 0.18) !important;
+  }
+  :root[data-theme="dark"] .platform-alert-card--danger {
+    background: linear-gradient(180deg, rgba(69, 10, 10, 0.9), rgba(31, 41, 55, 0.96)) !important;
+  }
+  :root[data-theme="dark"] .platform-alert-card--warn {
+    background: linear-gradient(180deg, rgba(120, 53, 15, 0.86), rgba(31, 41, 55, 0.96)) !important;
+  }
+  :root[data-theme="dark"] .platform-alert-card--info {
+    background: linear-gradient(180deg, rgba(30, 64, 175, 0.28), rgba(31, 41, 55, 0.96)) !important;
+  }
+  :root[data-theme="dark"] .platform-filter-shell .field span,
+  :root[data-theme="dark"] .platform-row-card__title small,
+  :root[data-theme="dark"] .platform-notification-item__body p,
+  :root[data-theme="dark"] .platform-table__meta,
+  :root[data-theme="dark"] .platform-section-head p,
+  :root[data-theme="dark"] .platform-results-strip p {
+    color: var(--pa-muted) !important;
+  }
+  :root[data-theme="dark"] .platform-expand-toggle {
+    color: #cbd5e1 !important;
+  }
+  :root[data-theme="dark"] .platform-row-card,
+  :root[data-theme="dark"] details.platform-row-card,
+  :root[data-theme="dark"] article.platform-row-card,
+  :root[data-theme="dark"] .platform-card-list > .platform-row-card {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.96)) !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+  }
+  :root[data-theme="dark"] .platform-row-card summary,
+  :root[data-theme="dark"] .platform-row-card__head,
+  :root[data-theme="dark"] .platform-row-card__title,
+  :root[data-theme="dark"] .platform-row-card__actions,
+  :root[data-theme="dark"] .platform-row-card__stats {
+    background: transparent !important;
+  }
+  :root[data-theme="dark"] .platform-stat-pill,
+  :root[data-theme="dark"] .platform-badge-soft,
+  :root[data-theme="dark"] .platform-meta-pill,
+  :root[data-theme="dark"] .platform-chip,
+  :root[data-theme="dark"] .platform-mini-mono,
+  :root[data-theme="dark"] .platform-table__technical {
+    background: rgba(30, 41, 59, 0.92) !important;
+    border-color: rgba(148, 163, 184, 0.14) !important;
+    color: #e2e8f0 !important;
+  }
+  :root[data-theme="dark"] .platform-list-clean li,
+  :root[data-theme="dark"] .platform-notification-item,
+  :root[data-theme="dark"] .platform-session-card,
+  :root[data-theme="dark"] .platform-data-card,
+  :root[data-theme="dark"] .platform-option-card,
+  :root[data-theme="dark"] .platform-action-box {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(17, 24, 39, 0.96)) !important;
+  }
+  :root[data-theme="dark"] .platform-notification-item__meta,
+  :root[data-theme="dark"] .platform-session-card__head {
+    background: transparent !important;
+  }
+  :root[data-theme="dark"] details[open] .platform-expand-toggle {
+    background: rgba(79, 70, 229, 0.2) !important;
+    color: #c7d2fe !important;
+  }
+  .platform-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.28), transparent);
+    margin: 0.25rem 0 0.15rem;
+  }
+  @media (max-width: 1180px) {
+    .platform-grid-2, .platform-detail-summary, .platform-actions-grid, .platform-data-grid, .platform-grid-3, .platform-settings-grid, .platform-security-grid { grid-template-columns: 1fr 1fr; }
+    .platform-filter-bar, .platform-filter-bar--audit { grid-template-columns: 1fr 1fr; }
+    .platform-row-card__head,
+    .platform-row-card__body-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 760px) {
+    .platform-hero-clean, .platform-section-head, .platform-pagination { flex-direction: column; align-items: stretch; }
+    .platform-grid-2, .platform-detail-summary, .platform-actions-grid, .platform-data-grid, .platform-grid-3, .platform-settings-grid, .platform-security-grid, .platform-filter-bar, .platform-filter-bar--audit { grid-template-columns: 1fr; }
+    .platform-kv { grid-template-columns: 1fr; }
+    .platform-results-strip { flex-direction: column; align-items: stretch; }
+    .platform-session-card__head,
+    .platform-form-actions,
+    .platform-notification-item { flex-direction: column; align-items: stretch; }
+    .platform-actions-inline,
+    .platform-filter-actions,
+    .platform-step-actions { flex-direction: column; align-items: stretch; }
+    .platform-actions-inline .button-add-primary,
+    .platform-actions-inline .button-secondary,
+    .platform-actions-inline .button-danger,
+    .platform-filter-actions .button-add-primary,
+    .platform-filter-actions .button-secondary,
+    .platform-step-actions .button-add-primary,
+    .platform-step-actions .button-secondary,
+    .platform-step-actions .button-danger,
+    .platform-form-actions .button-add-primary,
+    .platform-form-actions .button-secondary,
+    .platform-form-actions .button-danger { width: 100%; }
+    .platform-form-actions form { width: 100%; }
+    .platform-row-card__head,
+    .platform-row-card__body-grid { grid-template-columns: 1fr; }
+    .platform-row-card__actions { justify-content: stretch; }
+  }
+
+  .platform-danger-icon { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.75rem; background: rgba(248, 113, 22, 0.12); color: #f97316; flex: 0 0 auto; }
+  .platform-danger-icon svg { width: 1.05rem; height: 1.05rem; }
+  .platform-danger-kicker { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; padding: 0.28rem 0.65rem; border-radius: 999px; background: rgba(248, 113, 22, 0.10); color: #9a3412; font-size: 0.78rem; font-weight: 800; }
+  .platform-danger-kicker::before { content: ""; width: 0.38rem; height: 0.38rem; border-radius: 999px; background: currentColor; }
+  .platform-action-box--danger { border-color: rgba(248, 113, 22, 0.20); background: linear-gradient(180deg, rgba(255, 247, 237, 0.86), rgba(255,255,255,0.98)); }
+  .platform-action-box--delete { border-color: rgba(239, 68, 68, 0.22); background: linear-gradient(180deg, rgba(254, 242, 242, 0.90), rgba(255,255,255,0.98)); }
+  .platform-danger-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; margin-top: 0.75rem; }
+  .platform-danger-form .field span { font-size: 0.8rem; font-weight: 800; color: #7f1d1d; }
+  .platform-danger-button { min-height: 3rem; border: 0; border-radius: 0.85rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; font-weight: 900; box-shadow: 0 12px 26px rgba(15, 23, 42, 0.10); transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+  .platform-danger-button svg { width: 1.05rem; height: 1.05rem; }
+  .platform-danger-button:hover { transform: translateY(-1px); box-shadow: 0 16px 32px rgba(15, 23, 42, 0.16); filter: saturate(1.06); }
+  .platform-danger-button--warning { background: linear-gradient(135deg, #f97316, #ea580c); color: white; }
+  .platform-danger-button--delete { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+  .platform-login-reset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.75rem; }
+  .platform-login-reset-card { border: 1px solid rgba(99,102,241,.16); border-radius: 0.9rem; padding: 0.75rem; background: rgba(248,250,252,.78); display: grid; gap: 0.55rem; align-content: start; }
+  .platform-login-reset-card strong { font-size: 0.9rem; color: #0f172a; }
+  .platform-login-reset-card small { color: #64748b; line-height: 1.55; }
+  .platform-login-reset-card .input { min-height: 2.6rem; }
+  .platform-login-reset-card button { width: 100%; min-height: 2.65rem; }
+  @media (max-width: 900px) { .platform-login-reset-grid { grid-template-columns: 1fr; } }
+
+
+  .platform-action-box--login-reset {
+    grid-column: 1 / -1;
+    overflow: hidden;
+  }
+  .platform-action-box--login-reset > p {
+    max-width: 56rem;
+  }
+  .platform-action-box--login-reset .platform-login-reset-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    align-items: stretch;
+    width: 100%;
+  }
+  .platform-action-box--login-reset .platform-login-reset-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.62rem;
+    min-width: 0;
+    padding: 0.95rem;
+    border-radius: 0.95rem;
+    border: 1px solid rgba(129, 140, 248, 0.22);
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.74));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
+  }
+  .platform-action-box--login-reset .platform-login-reset-card strong {
+    display: block;
+    font-size: 0.96rem;
+    line-height: 1.45;
+    color: #0f172a;
+  }
+  .platform-action-box--login-reset .platform-login-reset-card small {
+    min-height: 2.3rem;
+    color: #64748b;
+    line-height: 1.65;
+  }
+  .platform-action-box--login-reset .platform-login-reset-card .input,
+  .platform-action-box--login-reset .platform-login-reset-card button {
+    width: 100%;
+    min-width: 0;
+  }
+  .platform-action-box--login-reset .platform-login-reset-card button {
+    min-height: 2.7rem;
+    border-radius: 0.75rem;
+  }
+  .platform-action-box--danger {
+    overflow: hidden;
+  }
+  .platform-action-box--danger .platform-danger-form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    width: 100%;
+  }
+  .platform-action-box--danger .platform-danger-form .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .platform-action-box--danger .platform-danger-form .input,
+  .platform-action-box--danger .platform-danger-form button {
+    width: 100%;
+    min-width: 0;
+  }
+  .platform-action-box--danger .platform-danger-button {
+    position: static;
+    max-width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 1rem;
+    white-space: normal;
+  }
+  .platform-action-box--danger h4 {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.55rem;
+  }
+  :root[data-theme="dark"] .platform-action-box--login-reset .platform-login-reset-card {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.84), rgba(15, 23, 42, 0.78)) !important;
+    border-color: rgba(129, 140, 248, 0.24) !important;
+  }
+  :root[data-theme="dark"] .platform-action-box--login-reset .platform-login-reset-card strong {
+    color: var(--pa-text) !important;
+  }
+  :root[data-theme="dark"] .platform-action-box--login-reset .platform-login-reset-card small,
+  :root[data-theme="dark"] .platform-danger-form .field span {
+    color: var(--pa-muted) !important;
+  }
+  @media (max-width: 1200px) {
+    .platform-action-box--login-reset .platform-login-reset-grid { grid-template-columns: 1fr; }
+  }
+
+</style>
+
+{% macro health_badge(health) -%}
+    {% set label = health.label if health else 'غير متاح' %}
+    {% set cls = 'platform-badge-soft--ok' if health and health.ok else 'platform-badge-soft--danger' %}
+    <span class="platform-badge-soft {{ cls }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro status_badge(label, raw) -%}
+    {% set kind = 'platform-badge-soft--neutral' %}
+    {% if raw in ['active'] %}
+        {% set kind = 'platform-badge-soft--ok' %}
+    {% elif raw in ['suspended', 'expired', 'past_due', 'cancelled'] %}
+        {% set kind = 'platform-badge-soft--danger' %}
+    {% elif raw in ['trial', 'draft'] %}
+        {% set kind = 'platform-badge-soft--warn' %}
+    {% endif %}
+    <span class="platform-badge-soft {{ kind }}">{{ label }}</span>
+{%- endmacro %}
+
+<section class="platform-shell">
+{% if view_mode == "dashboard" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">لوحة تشغيل مركزية</span>
+            <h2>غرفة تحكم المنصة</h2>
+            <p>متابعة حالة المتاجر، التجديدات، صحة البريد والبوت وقواعد البيانات من شاشة واحدة مختصرة وواضحة.</p>
+            <div class="platform-meta-strip">
+                {% for item in summary_cards[:3] %}
+                <span class="platform-meta-pill">{{ item.label }}: {{ item.value }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin/stores/new" class="button-add-primary">إنشاء متجر جديد</a>
+            <a href="/platform-admin/audit" class="button-secondary">سجل المنصة</a>
+        </div>
+    </div>
+
+    <div class="platform-alert-strip">
+        {% for item in summary_cards %}
+        <article class="platform-alert-card {% if 'فشل' in item.label or 'غير سليمة' in item.label or 'موقوفة' in item.label %}platform-alert-card--danger{% elif '3 أيام' in item.label %}platform-alert-card--warn{% else %}platform-alert-card--info{% endif %}">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+
+    <section class="surface-card platform-card">
+        <div class="platform-section-head">
+            <div>
+                <h3>تحتاج تدخل الآن</h3>
+                <p>المتاجر التي لديها مشكلة أو تحتاج متابعة قريبة تظهر هنا أولًا حتى لا تضيع وسط بقية المحتوى.</p>
+            </div>
+            <a href="/platform-admin/stores" class="button-secondary">عرض الكل</a>
+        </div>
+        <div class="platform-card-list">
+            {% for store in attention_rows %}
+            <article class="platform-row-card platform-row-card--danger">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <div class="platform-row-card__head">
+                        <div class="platform-row-card__title">
+                            <strong>{{ store.display_name }}</strong>
+                            <small>{{ store.store_key }}</small>
+                            <small><span class="platform-table__technical">{{ store.primary_host or '-' }}</span></small>
+                        </div>
+                        <div class="platform-row-card__stats">
+                            {{ status_badge(store.store_status_label, store.status) }}
+                            {{ status_badge(store.subscription_status_label, store.subscription_status) }}
+                            <span class="platform-stat-pill">المبيعات: {{ store.members_count }}</span>
+                            <span class="platform-stat-pill">الفرق: {{ store.teams_count }}</span>
+                        </div>
+                        <div class="platform-row-card__actions">
+                            <a href="/platform-admin/stores/{{ store.store_key }}" class="button-add-primary">فتح</a>
+                        </div>
+                    </div>
+                    <div class="platform-chip-row" style="margin-top:0.85rem;">
+                        {% for note in store.needs_attention %}
+                        <span class="platform-chip {% if 'موقوف' in note or 'مشكلة' in note or 'فشل' in note %}platform-chip--danger{% else %}platform-chip--warn{% endif %}">{{ note }}</span>
+                        {% endfor %}
+                    </div>
+                    <p class="platform-subtle-note">البريد: {{ store.mail_health.label }} • البوت: {{ store.bot_health.label }} • قاعدة البيانات: {{ 'سليمة' if store.db_health.ok else 'بها مشكلة' }}</p>
+                </div>
+            </article>
+            {% else %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <strong>لا توجد متاجر تحتاج تدخل حاليًا</strong>
+                    <p class="platform-subtle-note">كل المتاجر الحالية مستقرة ولا توجد مشكلة تحتاج متابعة مباشرة.</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="platform-grid-2">
+        <section class="surface-card platform-card">
+            <div class="platform-section-head">
+                <div>
+                    <h3>أحدث نشاط</h3>
+                    <p>آخر العمليات الإدارية على المنصة.</p>
+                </div>
+                <a href="/platform-admin/audit" class="button-secondary">السجل الكامل</a>
+            </div>
+            <ul class="platform-list-clean">
+                {% for item in recent_audit %}
+                <li>
+                    <strong>{{ item.action_label }}</strong>
+                    <small>{{ item.actor_identifier }} • {{ item.created_at_label }}</small>
+                    <small>{{ item.details_text }}</small>
+                </li>
+                {% else %}
+                <li><strong>لا يوجد نشاط بعد.</strong></li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="surface-card platform-card">
+            <div class="platform-section-head">
+                <div>
+                    <h3>آخر الإشعارات</h3>
+                    <p>أهم 5 إشعارات تشغيلية تحتاج انتباهًا أو متابعة.</p>
+                </div>
+                <a href="/platform-admin/notifications" class="button-secondary">كل الإشعارات</a>
+            </div>
+            <ul class="platform-list-clean">
+                {% for item in latest_notifications %}
+                <li>
+                    <div class="platform-notification-item">
+                        <div class="platform-notification-item__body">
+                            <strong>{{ item.title }}</strong>
+                            <p>{{ item.summary }}</p>
+                            <small>{{ item.details }}</small>
+                        </div>
+                        <div class="platform-notification-item__meta">
+                            <span class="platform-badge-soft {% if item.level == 'danger' %}platform-badge-soft--danger{% elif item.level == 'warn' %}platform-badge-soft--warn{% else %}platform-badge-soft--neutral{% endif %}">{{ item.level_label }}</span>
+                            <small>{{ item.created_at_label }}</small>
+                            <a href="{{ item.action_url }}" class="button-secondary">فتح</a>
+                        </div>
+                    </div>
+                </li>
+                {% else %}
+                <li><strong>لا توجد إشعارات حالية.</strong><small>عند ظهور أي مشكلة أو حدث مهم ستجده هنا مباشرة.</small></li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <section class="surface-card platform-card">
+        <div class="platform-section-head">
+            <div>
+                <h3>المتاجر السليمة</h3>
+                <p>هذه المتاجر لا تملك تنبيهات حرجة حاليًا وتظهر هنا بشكل منفصل أسفل قسم المتابعة العاجلة.</p>
+            </div>
+            <a href="/platform-admin/stores" class="button-secondary">فتح المتاجر</a>
+        </div>
+        <div class="platform-card-list">
+            {% set dashboard_ns = namespace(healthy_count=0) %}
+            {% for store in recent_stores %}
+                {% if not store.needs_attention %}
+                    {% set dashboard_ns.healthy_count = dashboard_ns.healthy_count + 1 %}
+                    <details class="platform-row-card">
+                        <summary>
+                            <div class="platform-row-card__head">
+                                <div class="platform-row-card__title">
+                                    <strong>{{ store.display_name }}</strong>
+                                    <small>{{ store.store_key }}</small>
+                                    <small><span class="platform-table__technical">{{ store.primary_host or '-' }}</span></small>
+                                </div>
+                                <div class="platform-row-card__stats">
+                                    {{ status_badge(store.store_status_label, store.status) }}
+                                    {{ status_badge(store.subscription_status_label, store.subscription_status) }}
+                                <span class="platform-stat-pill">المبيعات: {{ store.members_count }}</span>
+                                    <span class="platform-stat-pill">الفرق: {{ store.teams_count }}</span>
+                                    <span class="platform-stat-pill">آخر دخول: {{ store.last_login_at_label }}</span>
+                                </div>
+                                <div class="platform-row-card__actions">
+                                    {{ health_badge(store.mail_health) }}
+                                    {{ health_badge(store.bot_health) }}
+                                    <a href="/platform-admin/stores/{{ store.store_key }}" class="button-secondary">فتح</a>
+                                    <span class="platform-expand-toggle" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </span>
+                                </div>
+                            </div>
+                        </summary>
+                        <div class="platform-row-card__body">
+                            <div class="platform-row-card__body-grid">
+                                <section class="platform-row-card__block">
+                                    <h4>الحالة الحالية</h4>
+                                    <small>البريد: {{ store.mail_health.label }}</small><br>
+                                    <small>البوت: {{ store.bot_health.label }}</small><br>
+                                    <small>قاعدة البيانات: {{ 'سليمة' if store.db_health.ok else 'بها مشكلة' }}</small>
+                                </section>
+                                <section class="platform-row-card__block">
+                                    <h4>الاشتراك</h4>
+                                    <small>الخطة: {{ store.plan_label }}</small><br>
+                                    <small>الحالة: {{ store.subscription_status_label }}</small>
+                                </section>
+                                <section class="platform-row-card__block">
+                                    <h4>المتابعة</h4>
+                                    <small>لا توجد ملاحظات حرجة حاليًا لهذا المتجر.</small>
+                                </section>
+                            </div>
+                        </div>
+                    </details>
+                {% endif %}
+            {% endfor %}
+            {% if dashboard_ns.healthy_count == 0 %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <strong>لا توجد متاجر سليمة في هذه القائمة المختصرة.</strong>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+{% elif view_mode == "finance" %}
+    {% set finance = finance_data or {} %}
+    <section class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">الإدارة المالية</span>
+            <h2>الإدارة المالية</h2>
+            <p>نظرة مالية موحدة على الاشتراكات والفواتير وحالات التحصيل داخل جميع المتاجر.</p>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin/finance#finance-invoices" class="button-secondary">عرض الفواتير</a>
+            <a href="/platform-admin/finance?export=csv" class="button-add-primary">تصدير تقرير</a>
+        </div>
+    </section>
+
+    <section class="surface-card platform-card">
+        <div class="platform-section-head">
+            <div>
+                <h3>المؤشرات المالية</h3>
+                <p>ملخص سريع للإيرادات والاشتراكات والحالات التي تحتاج مراجعة.</p>
+            </div>
+        </div>
+        <div class="platform-alert-strip">
+            {% for item in finance.kpis or [] %}
+            <article class="platform-alert-card {% if item.tone == 'danger' %}platform-alert-card--danger{% elif item.tone == 'warn' %}platform-alert-card--warn{% else %}platform-alert-card--info{% endif %}">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="surface-card platform-card">
+        <div class="platform-section-head">
+            <div>
+                <h3>يحتاج متابعة مالية</h3>
+                <p>المتاجر أو الاشتراكات التي تحتاج تحصيلًا أو متابعة أو مراجعة قريبة.</p>
+            </div>
+        </div>
+        <div class="platform-card-list">
+            {% if finance.attention_items %}
+                {% for item in finance.attention_items %}
+                <article class="platform-row-card {% if item.badge_tone == 'danger' %}platform-row-card--danger{% else %}platform-row-card--warn{% endif %}">
+                    <div class="platform-row-card__body" style="border-top:none;">
+                        <div class="platform-row-card__head">
+                            <div class="platform-row-card__title">
+                                <strong>{{ item.display_name }}</strong>
+                                <small>{{ item.description }}</small>
+                            </div>
+                            <div class="platform-row-card__stats">
+                                <span class="platform-badge-soft {% if item.badge_tone == 'danger' %}platform-badge-soft--danger{% else %}platform-badge-soft--warn{% endif %}">{{ item.badge_label }}</span>
+                            </div>
+                            <div class="platform-row-card__actions">
+                                <a href="{{ item.details_url }}" class="button-add-primary">فتح</a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="platform-row-card">
+                    <div class="platform-row-card__body" style="border-top:none;">
+                        <strong>لا توجد عناصر تحتاج تدخلًا ماليًا حاليًا.</strong>
+                        <small>كل الاشتراكات والفواتير الحالية تبدو مستقرة.</small>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="surface-card platform-card">
+        <div class="platform-section-head">
+            <div>
+                <h3>الاشتراكات</h3>
+                <p>قائمة الاشتراكات الحالية مع الحالة والسعر وتاريخ الانتهاء.</p>
+            </div>
+        </div>
+        <div class="platform-card-list">
+            {% for item in finance.subscriptions or [] %}
+            <details class="platform-row-card {% if item.status in ['past_due', 'expired'] %}platform-row-card--danger{% elif item.status == 'trial' %}platform-row-card--warn{% endif %}">
+                <summary>
+                    <div class="platform-row-card__head">
+                        <div class="platform-row-card__title">
+                            <strong>{{ item.display_name }}</strong>
+                            <small>{{ item.plan_label }} • ينتهي في {{ item.expires_at_label or '-' }}</small>
+                        </div>
+                        <div class="platform-row-card__stats">
+                            <span class="platform-badge-soft {% if item.status in ['past_due', 'expired'] %}platform-badge-soft--danger{% elif item.status == 'active' %}platform-badge-soft--ok{% elif item.status == 'trial' %}platform-badge-soft--warn{% else %}platform-badge-soft--neutral{% endif %}">{{ item.status_label }}</span>
+                            <span class="platform-stat-pill">{{ item.price_label }}</span>
+                                <span class="platform-stat-pill">المبيعات: {{ item.members_count }}</span>
+                            <span class="platform-stat-pill">الفرق: {{ item.teams_count }}</span>
+                        </div>
+                        <div class="platform-row-card__actions">
+                            <a href="{{ item.details_url }}" class="button-secondary">تفاصيل</a>
+                            <span class="platform-expand-toggle">⌄</span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="platform-row-card__body">
+                    <div class="platform-row-card__body-grid">
+                        <section class="platform-row-card__block">
+                            <h4>الاشتراك</h4>
+                            <p>تاريخ التجديد: {{ item.renews_at_label or '-' }}</p>
+                            <p>الرسوم التأسيسية: {{ item.setup_fee_label }}</p>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>البريد والبوت</h4>
+                            <p>البريد: {{ item.mail_health.label if item.mail_health else '-' }}</p>
+                            <p>البوت: {{ item.bot_health.label if item.bot_health else '-' }}</p>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>ملاحظة مالية</h4>
+                            <p>{{ item.finance_note }}</p>
+                        </section>
+                    </div>
+                </div>
+            </details>
+            {% else %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <strong>لا توجد اشتراكات لعرضها.</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="surface-card platform-card" id="finance-invoices">
+        <div class="platform-section-head">
+            <div>
+                <h3>آخر الفواتير</h3>
+                <p>آخر الفواتير المصدرة عبر المتاجر مع حالتها الحالية.</p>
+            </div>
+        </div>
+        <div class="platform-card-list">
+            {% for item in finance.recent_invoices or [] %}
+            <article class="platform-row-card">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <div class="platform-row-card__head">
+                        <div class="platform-row-card__title">
+                            <strong>{{ item.invoice_number }}</strong>
+                            <small>{{ item.store_name }} • {{ item.created_at_label }}</small>
+                        </div>
+                        <div class="platform-row-card__stats">
+                            <span class="platform-badge-soft {% if item.status_tone == 'danger' %}platform-badge-soft--danger{% else %}platform-badge-soft--ok{% endif %}">{{ item.status_label }}</span>
+                            <span class="platform-stat-pill">{{ item.amount_label }}</span>
+                        </div>
+                        <div class="platform-row-card__actions">
+                            <a href="{{ item.store_url }}" class="button-secondary">تفاصيل</a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% else %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body" style="border-top:none;">
+                    <strong>لا توجد فواتير حديثة بعد.</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+{% elif view_mode == "stores" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">بحث وفرز مباشر</span>
+            <h2>إدارة المتاجر</h2>
+            <p>ابحث بسرعة، صفِّ المتاجر، وافتح الحالة التشغيلية لكل متجر من نفس الجدول.</p>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin/stores/new" class="button-add-primary">إنشاء متجر جديد</a>
+            <a href="/platform-admin" class="button-secondary">الرجوع للوحة</a>
+        </div>
+    </div>
+    <section class="surface-card platform-card platform-filter-shell" aria-label="فلترة المتاجر">
+        <form method="get" action="/platform-admin/stores" class="platform-filter-bar">
+            <label class="field"><span>بحث</span><input class="input" type="text" name="q" value="{{ store_filters.q }}" placeholder="اسم المتجر أو المعرف أو الرابط"></label>
+            <label class="field"><span>حالة المتجر</span><select class="input" name="status"><option value="">الكل</option><option value="active" {% if store_filters.status == 'active' %}selected{% endif %}>نشط</option><option value="suspended" {% if store_filters.status == 'suspended' %}selected{% endif %}>موقوف</option><option value="draft" {% if store_filters.status == 'draft' %}selected{% endif %}>تجريبي</option></select></label>
+            <label class="field"><span>حالة الاشتراك</span><select class="input" name="subscription_status"><option value="">الكل</option><option value="active" {% if store_filters.subscription_status == 'active' %}selected{% endif %}>نشط</option><option value="trial" {% if store_filters.subscription_status == 'trial' %}selected{% endif %}>تجريبي</option><option value="past_due" {% if store_filters.subscription_status == 'past_due' %}selected{% endif %}>متأخر</option><option value="expired" {% if store_filters.subscription_status == 'expired' %}selected{% endif %}>منتهي</option></select></label>
+            <div class="platform-filter-actions"><button type="submit" class="button-add-primary">تطبيق</button></div>
+        </form>
+    </section>
+    <section class="surface-card platform-card">
+        <div class="platform-results-strip">
+            <p>عدد النتائج الحالية: <strong>{{ stores|length }}</strong></p>
+            <div class="platform-chip-row">
+                {% if store_filters.status %}<span class="platform-chip">{{ pretty_platform_status(store_filters.status, STORE_STATUS_LABELS) }}</span>{% endif %}
+                {% if store_filters.subscription_status %}<span class="platform-chip platform-chip--warn">{{ pretty_platform_status(store_filters.subscription_status, SUBSCRIPTION_STATUS_LABELS) }}</span>{% endif %}
+                {% if store_filters.q %}<span class="platform-chip">بحث: {{ store_filters.q }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="platform-card-list">
+            {% for store in stores %}
+            {% set is_problem = (store.status == 'suspended') or (not store.mail_health.ok) or (not store.bot_health.ok) or (not store.db_health.ok) %}
+            {% set is_warn = store.subscription_status in ['trial', 'past_due', 'expired'] %}
+            <details class="platform-row-card {% if is_problem %}platform-row-card--danger{% elif is_warn %}platform-row-card--warn{% endif %}">
+                <summary>
+                    <div class="platform-row-card__head">
+                        <div class="platform-row-card__title">
+                            <strong>{{ store.display_name }}</strong>
+                            <small>{{ store.store_key }}</small>
+                            <small><span class="platform-table__technical">{{ store.primary_host or '-' }}</span></small>
+                        </div>
+                        <div class="platform-row-card__stats">
+                            {{ status_badge(store.store_status_label, store.status) }}
+                            {{ status_badge(store.subscription_status_label, store.subscription_status) }}
+                        <span class="platform-stat-pill">المبيعات: {{ store.members_count }}</span>
+                            <span class="platform-stat-pill">الفرق: {{ store.teams_count }}</span>
+                            <span class="platform-stat-pill">آخر دخول: {{ store.last_login_at_label }}</span>
+                        </div>
+                        <div class="platform-row-card__actions">
+                            {{ health_badge(store.mail_health) }}
+                            {{ health_badge(store.bot_health) }}
+                            <a href="/platform-admin/stores/{{ store.store_key }}" class="button-secondary">فتح</a>
+                            <span class="platform-expand-toggle" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="platform-row-card__body">
+                    <div class="platform-row-card__body-grid">
+                        <section class="platform-row-card__block">
+                            <h4>الحالة التشغيلية</h4>
+                            <small>قاعدة البيانات: {{ 'سليمة' if store.db_health.ok else 'بها مشكلة' }}</small><br>
+                            <small>البريد: {{ store.mail_health.label }}</small><br>
+                            <small>البوت: {{ store.bot_health.label }}</small>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>الاشتراك</h4>
+                            <small>الخطة: {{ store.plan_label }}</small><br>
+                            <small>الحالة: {{ store.subscription_status_label }}</small><br>
+                            <small>تجديد قريب: {{ 'نعم' if store.subscription_due_soon else 'لا' }}</small>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>ملاحظات المتابعة</h4>
+                            {% if store.needs_attention %}
+                                {% for note in store.needs_attention %}
+                                <small>{{ note }}</small><br>
+                                {% endfor %}
+                            {% else %}
+                                <small>لا توجد ملاحظات حرجة حاليًا.</small>
+                            {% endif %}
+                        </section>
+                    </div>
+                </div>
+            </details>
+            {% else %}
+            <div class="platform-row-card">
+                <div class="platform-row-card__body">
+                    <strong>لا توجد متاجر مطابقة.</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+{% elif view_mode == "create_store" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">تجهيز على 3 خطوات</span>
+            <h2>تهيئة متجر جديد</h2>
+            <p>تم تبسيط النموذج إلى 3 خطوات واضحة: بيانات المتجر، مدير المتجر، والاشتراك.</p>
+            <div class="platform-meta-strip">
+                <span class="platform-meta-pill">المعرف والرابط المؤقت يتولدان تلقائيًا</span>
+                <span class="platform-meta-pill">اللغة العربية فقط</span>
+            </div>
+        </div>
+        <div class="platform-actions-inline"><a href="/platform-admin/stores" class="button-secondary">العودة للمتاجر</a></div>
+    </div>
+    <section class="surface-card surface-card--form platform-card">
+        {% if create_error %}<div class="notice danger">{{ create_error }}</div>{% endif %}
+        <div class="platform-stepper">
+            <div class="platform-step is-active"><b>1. بيانات المتجر</b><small>الاسم والحالة والهوية الأساسية.</small></div>
+            <div class="platform-step"><b>2. مدير المتجر</b><small>حساب الدخول الأول للعميل.</small></div>
+            <div class="platform-step"><b>3. الاشتراك</b><small>الخطة والتجديد والرسوم.</small></div>
+        </div>
+        <form method="post" action="/platform-admin/stores/new" id="store-create-form" class="stack-lg">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="timezone_name" value="{{ form_defaults.timezone_name or 'Asia/Aden' }}">
+            <input type="hidden" name="locale_code" value="ar_YE">
+            <input type="hidden" name="billing_model" value="setup_plus_monthly">
+            <input type="hidden" name="plan_code" value="{{ form_defaults.plan_code or 'founder' }}">
+            <input type="hidden" name="subscription_status" value="{{ form_defaults.subscription_status or 'trial' }}">
+            <input type="hidden" name="grace_until" value="">
+            <section class="platform-step-panel is-active" data-step-panel="1">
+                <div class="grid-2 platform-grid">
+                    <label class="field"><span>اسم المتجر</span><input class="input" name="display_name" value="{{ form_defaults.display_name or '' }}" required></label>
+                    <label class="field"><span>حالة المتجر</span><select class="input" name="status"><option value="active" {% if (form_defaults.status or 'active') == 'active' %}selected{% endif %}>نشط</option><option value="draft" {% if form_defaults.status == 'draft' %}selected{% endif %}>تجريبي</option><option value="suspended" {% if form_defaults.status == 'suspended' %}selected{% endif %}>موقوف</option></select></label>
+                    <label class="field"><span>العملة</span><select class="input" name="currency_code"><option value="YER" {% if (form_defaults.currency_code or 'YER') == 'YER' %}selected{% endif %}>ريال يمني</option><option value="SAR" {% if form_defaults.currency_code == 'SAR' %}selected{% endif %}>ريال سعودي</option><option value="USD" {% if form_defaults.currency_code == 'USD' %}selected{% endif %}>دولار أمريكي</option></select></label>
+                    <label class="field"><span>اسم المسؤول</span><input class="input" name="owner_name" value="{{ form_defaults.owner_name or '' }}"></label>
+                    <label class="field"><span>إيميل المتجر</span><input class="input" type="email" name="owner_email" value="{{ form_defaults.owner_email or '' }}" placeholder="سيستخدم في الإشعارات والفواتير"></label>
+                    <label class="field"><span>هاتف المسؤول</span><input class="input" name="owner_phone" value="{{ form_defaults.owner_phone or '' }}"></label>
+                </div>
+                <label class="field"><span>ملاحظات داخلية</span><textarea class="input" name="notes" rows="3">{{ form_defaults.notes or '' }}</textarea></label>
+                <div class="notice">سيتم توليد المعرف والرابط المؤقت تلقائيًا من اسم المتجر.</div>
+                <div class="platform-step-actions"><span></span><button type="button" class="button-add-primary" data-step-next>التالي</button></div>
+            </section>
+            <section class="platform-step-panel" data-step-panel="2">
+                <div class="grid-2 platform-grid">
+                    <input type="hidden" name="admin_name" value="{{ form_defaults.owner_name or form_defaults.admin_name or '' }}">
+                    <label class="field"><span>اسم المستخدم</span><input class="input" name="admin_username" value="{{ form_defaults.admin_username or '' }}" required></label>
+                    <label class="field"><span>كلمة المرور الأولى</span><input class="input" name="admin_password" value="{{ form_defaults.admin_password or '' }}" required></label>
+                    <label class="field"><span>خدمة البوت</span><input type="hidden" name="bot_process_key" value=""><input class="input" value="سيتم تجهيزها تلقائيًا لاحقًا" disabled></label>
+                </div>
+                <div class="platform-step-actions"><button type="button" class="button-secondary" data-step-prev>السابق</button><button type="button" class="button-add-primary" data-step-next>التالي</button></div>
+            </section>
+            <section class="platform-step-panel" data-step-panel="3">
+                <div class="grid-2 platform-grid">
+                    <label class="field"><span>رسوم التأسيس</span><input class="input" type="number" step="0.01" name="setup_fee" value="{{ form_defaults.setup_fee or 0 }}"></label>
+                    <label class="field"><span>الاشتراك الشهري</span><input class="input" type="number" step="0.01" name="recurring_fee" value="{{ form_defaults.recurring_fee or 0 }}"></label>
+                    <label class="field"><span>عملة الفوترة</span><select class="input" name="billing_currency"><option value="YER" {% if (form_defaults.billing_currency or 'YER') == 'YER' %}selected{% endif %}>ريال يمني</option><option value="SAR" {% if form_defaults.billing_currency == 'SAR' %}selected{% endif %}>ريال سعودي</option><option value="USD" {% if form_defaults.billing_currency == 'USD' %}selected{% endif %}>دولار أمريكي</option></select></label>
+                    <label class="field"><span>تاريخ الاشتراك</span><input class="input" type="date" name="subscription_start_at" value="{{ form_defaults.subscription_start_at or '' }}" required></label>
+                    <label class="field"><span>المدة بالأيام</span><input class="input" type="number" min="1" step="1" name="subscription_duration_days" value="{{ form_defaults.subscription_duration_days or 30 }}" required></label>
+                    <label class="field"><span>تاريخ الانتهاء</span><input class="input" name="expires_at_display" value="{{ form_defaults.expires_at or '' }}" readonly></label>
+                </div>
+                <div class="platform-step-actions"><button type="button" class="button-secondary" data-step-prev>السابق</button><button type="submit" class="button-add-primary">حفظ المتجر</button></div>
+            </section>
+        </form>
+    </section>
+
+{% elif view_mode == "store_detail" %}
+<div class="platform-hero-clean platform-hero-clean--compact"><div><span class="platform-kicker">بطاقة المتجر التشغيلية</span><h2>{{ store.display_name }}</h2><p>{{ store.store_key }}{% if store.primary_host %} • {{ store.primary_host }}{% endif %}</p><div class="platform-meta-strip"><span class="platform-meta-pill">{{ subscription_status_label }}</span><span class="platform-meta-pill">المبيعات: {{ members_count }}</span><span class="platform-meta-pill">الفرق: {{ teams_count }}</span><span class="platform-meta-pill">آخر دخول: {{ last_login_at_label }}</span></div></div><div class="platform-actions-inline"><a href="/platform-admin/stores" class="button-secondary">العودة للمتاجر</a><a href="/platform-admin/audit?store_key={{ store.store_key }}" class="button-secondary">سجل هذا المتجر</a></div></div>
+    {% if reveal_payload %}<div class="platform-secret-box"><strong>{{ reveal_payload.field_label }}</strong><div><code>{{ reveal_payload.value }}</code></div><small>هذه القيمة تظهر مرة واحدة فقط بعد التأكيد.</small></div>{% endif %}
+    <div class="platform-detail-summary"><article class="platform-health-card"><span>البريد</span><strong>{{ mail_health.label }}</strong><small>{{ mail_health.details }}</small></article><article class="platform-health-card"><span>البوت</span><strong>{{ bot_health.label }}</strong><small>{{ bot_health.details }}</small></article><article class="platform-health-card"><span>قاعدة البيانات</span><strong>{{ 'سليمة' if db_health.ok else 'بها مشكلة' }}</strong><small>{{ db_health.message }}</small></article><article class="platform-health-card"><span>الاشتراك</span><strong>{{ subscription_status_label }}</strong><small>{% if subscription and subscription.expires_at %}ينتهي {{ subscription.expires_at }}{% else %}لا يوجد تاريخ انتهاء{% endif %}</small></article></div>
+    {% if needs_attention %}<div class="platform-chip-row">{% for note in needs_attention %}<span class="platform-chip {% if 'فشل' in note or 'مشكلة' in note or 'موقوف' in note %}platform-chip--danger{% else %}platform-chip--warn{% endif %}">{{ note }}</span>{% endfor %}</div>{% endif %}
+    <div class="platform-actions-grid">
+      <section class="platform-action-box platform-action-box--login-reset">
+        <h4>إعادة تعيين بيانات الدخول</h4>
+        <p>غيّر يوزر المتجر أو كلمة السر أو الحساب بالكامل بدون التأثير على بيانات المتجر أو البوت أو البريد.</p>
+        <div class="platform-login-reset-grid">
+          <form class="platform-login-reset-card" method="post" action="/platform-admin/stores/{{ store.store_key }}/reset-admin-login" onsubmit="return confirm('سيتم تغيير اسم مستخدم مدير المتجر فقط. هل تريد المتابعة؟');">
+            <input type="hidden" name="action" value="username"><strong>إعادة تعيين اليوزر</strong><small>يحفظ اسم مستخدم جديد فقط.</small><input class="input" name="new_username" required autocomplete="off" placeholder="username_new"><button type="submit" class="button-secondary">تحديث اليوزر</button>
+          </form>
+          <form class="platform-login-reset-card" method="post" action="/platform-admin/stores/{{ store.store_key }}/reset-admin-login" onsubmit="return confirm('سيتم إنشاء كلمة مرور مؤقتة جديدة. هل تريد المتابعة؟');">
+            <input type="hidden" name="action" value="password"><strong>إعادة تعيين كلمة السر</strong><small>يبقى اليوزر كما هو.</small><button type="submit" class="button-add-primary">تحديث كلمة السر</button>
+          </form>
+          <form class="platform-login-reset-card" method="post" action="/platform-admin/stores/{{ store.store_key }}/reset-admin-login" onsubmit="return confirm('سيتم تغيير اليوزر وإنشاء كلمة مرور مؤقتة. هل تريد المتابعة؟');">
+            <input type="hidden" name="action" value="account"><strong>إعادة تعيين الحساب بالكامل</strong><small>يغير اليوزر وكلمة السر معًا.</small><input class="input" name="new_username" required autocomplete="off" placeholder="username_new"><button type="submit" class="button-add-primary">تحديث الحساب</button>
+          </form>
+        </div>
+      </section>
+      <section class="platform-action-box"><h4>اختبار البريد</h4><p>يرسل رسالة اختبار إلى بريد التنبيهات أو البريد المرسل لهذا المتجر.</p><form method="post" action="/platform-admin/stores/{{ store.store_key }}/test-email" onsubmit="return confirm('سيتم إرسال بريد اختبار فعلي. هل تريد المتابعة؟');"><button type="submit" class="button-secondary">اختبار البريد</button></form></section>
+      <section class="platform-action-box">
+        <h4>مصدر بريد المتجر</h4>
+        <p>المصدر الحالي: {{ mail_config.source_label }}{% if mail_config.from_email %} - {{ mail_config.from_email }}{% endif %}</p>
+        <form method="post" action="/platform-admin/stores/{{ store.store_key }}/email-source" class="platform-email-source-form">
+          <label class="check-row"><input type="checkbox" name="use_global_email" value="1" {% if mail_config.use_global_email %}checked{% endif %}>استخدام البريد العام للمنصة</label>
+          <button type="submit" class="button-secondary">حفظ مصدر البريد</button>
+        </form>
+      </section>
+      <section class="platform-action-box"><h4>اختبار البوت</h4><p>يفحص التوكن المخزن لهذا المتجر ويتأكد أن البوت يستجيب.</p><form method="post" action="/platform-admin/stores/{{ store.store_key }}/test-bot"><button type="submit" class="button-secondary">اختبار البوت</button></form></section>
+      <section class="platform-action-box"><h4>إيقاف المتجر</h4><p>يغيّر حالة المتجر إلى موقوف ويمنع تشغيله حتى تعيده إلى نشط.</p><form method="post" action="/platform-admin/stores/{{ store.store_key }}/status" onsubmit="return confirm('سيتم إيقاف هذا المتجر. هل تريد المتابعة؟');"><input type="hidden" name="status" value="suspended"><button type="submit" class="button-danger">إيقاف المتجر</button></form></section>
+      <section class="platform-action-box"><h4>تمديد الاشتراك</h4><p>يمدّد الاشتراك بسرعة لمدة 30 يومًا من تاريخ الانتهاء الحالي أو من اليوم.</p><form method="post" action="/platform-admin/stores/{{ store.store_key }}/extend-subscription"><input type="hidden" name="days" value="30"><button type="submit" class="button-add-primary">تمديد 30 يومًا</button></form></section>
+      <section class="platform-action-box"><h4>إظهار القيم الحساسة</h4><p>هذه القيم لا تظهر افتراضيًا. يمكن إظهارها لمرة واحدة بعد تأكيدك فقط.</p><div class="platform-actions-inline"><form method="post" action="/platform-admin/stores/{{ store.store_key }}/reveal" class="platform-inline-form" onsubmit="return confirm('سيتم إظهار مرجع السر مرة واحدة. هل تريد المتابعة؟');"><input type="hidden" name="field" value="secret_ref"><button type="submit" class="button-secondary">إظهار مرجع السر</button></form>{% if latest_provision_job and latest_provision_job.result_payload and latest_provision_job.result_payload.admin_password %}<form method="post" action="/platform-admin/stores/{{ store.store_key }}/reveal" class="platform-inline-form" onsubmit="return confirm('سيتم إظهار كلمة مرور المدير الأول مرة واحدة. هل تريد المتابعة؟');"><input type="hidden" name="field" value="admin_password"><button type="submit" class="button-secondary">إظهار كلمة المرور الأولى</button></form>{% endif %}</div></section>
+      <section class="platform-action-box platform-action-box--danger">
+        <span class="platform-danger-kicker">إجراء حساس</span>
+        <h4><span class="platform-danger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></span>إعادة تعيين المتجر</h4>
+        <p>يمسح الأعضاء والفرق والبيانات التشغيلية، مع إبقاء بيانات بوت التليجرام والبريد محفوظة.</p>
+        <form class="platform-danger-form" method="post" action="/platform-admin/stores/{{ store.store_key }}/reset" onsubmit="return confirm('سيتم إعادة تعيين المتجر وحذف بياناته التشغيلية مع إبقاء البوت والبريد. هل أنت متأكد؟');">
+          <label class="field"><span>اكتب معرف المتجر للتأكيد</span><input class="input" name="confirm_store_key" required autocomplete="off" placeholder="{{ store.store_key }}"></label>
+          <button type="submit" class="button-danger platform-danger-button platform-danger-button--warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg><span>إعادة تعيين المتجر</span></button>
+        </form>
+      </section>
+      <section class="platform-action-box platform-action-box--danger platform-action-box--delete">
+        <span class="platform-danger-kicker">حذف نهائي</span>
+        <h4><span class="platform-danger-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span>حذف المتجر بالكامل</h4>
+        <p>يحذف سجل المتجر وقاعدة بياناته وملفات الأسرار وربط البوت من المنصة، ولن يظهر بعدها في قائمة المتاجر.</p>
+        <form class="platform-danger-form" method="post" action="/platform-admin/stores/{{ store.store_key }}/delete" onsubmit="return confirm('حذف نهائي: سيتم حذف هذا المتجر بالكامل من المنصة. هل أنت متأكد؟');">
+          <label class="field"><span>اكتب معرف المتجر للتأكيد</span><input class="input" name="confirm_store_key" required autocomplete="off" placeholder="{{ store.store_key }}"></label>
+          <button type="submit" class="button-danger platform-danger-button platform-danger-button--delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg><span>حذف المتجر بالكامل</span></button>
+        </form>
+      </section>
+    </div>
+<div class="platform-data-grid"><section class="platform-data-card"><h4>ملخص المتجر</h4><dl class="platform-kv"><dt>الاسم</dt><dd>{{ store.display_name }}</dd><dt>المعرف</dt><dd><span class="platform-mini-mono">{{ store.store_key }}</span></dd><dt>Slug</dt><dd><span class="platform-mini-mono">{{ store.slug }}</span></dd><dt>الحالة</dt><dd>{{ status_badge(pretty_platform_status(store.status, STORE_STATUS_LABELS), store.status) }}</dd><dt>العملة</dt><dd>{{ store.currency_code }}</dd><dt>آخر دخول مدير</dt><dd>{{ last_login_at_label }}</dd><dt>عدد المبيعات</dt><dd>{{ members_count }}</dd><dt>عدد الفرق</dt><dd>{{ teams_count }}</dd><dt>الإيميل</dt><dd>{{ store.owner_email or '-' }}</dd><dt>الهاتف</dt><dd>{{ store.owner_phone or '-' }}</dd><dt>الملاحظات</dt><dd>{{ store.notes or '-' }}</dd></dl><div class="platform-divider"></div><p class="platform-subtle-note">هذه البطاقة تلخص هوية المتجر وحجمه الحالي لتسهيل القراءة السريعة قبل أي إجراء إداري.</p></section><section class="platform-data-card"><h4>الاشتراك والربط</h4><dl class="platform-kv"><dt>الخطة</dt><dd>{{ pretty_platform_status((subscription.plan_code if subscription else ''), PLAN_LABELS) }}</dd><dt>الحالة</dt><dd>{{ status_badge(subscription_status_label, (subscription.status if subscription else '')) }}</dd><dt>الرسوم الشهرية</dt><dd>{{ subscription.recurring_fee if subscription else 0 }} {{ subscription.billing_currency if subscription else store.currency_code }}</dd><dt>التجديد</dt><dd>{{ subscription.renews_at if subscription else '-' }}</dd><dt>الانتهاء</dt><dd>{{ subscription.expires_at if subscription else '-' }}</dd><dt>الرابط الرئيسي</dt><dd>{{ store.primary_host or '-' }}</dd><dt>خدمة البوت</dt><dd>{{ bot_binding.process_key if bot_binding else '-' }}</dd><dt>مرجع السر</dt><dd>مخفي - استخدم زر الإظهار لمرة واحدة</dd><dt>قاعدة البيانات</dt><dd>{{ connection.database_name if connection else '-' }}</dd><dt>مستخدم القاعدة</dt><dd>{{ connection.username if connection else '-' }}</dd></dl><div class="platform-divider"></div><p class="platform-subtle-note">كل عناصر الربط الحساسة تبقى مخفية افتراضيًا، وتظهر فقط عند الحاجة ومن خلال تأكيد صريح.</p></section></div>
+    <div class="platform-grid-2">
+        <section class="surface-card platform-card">
+            <div class="platform-section-head"><div><h3>الدومينات</h3><p>الروابط المسجلة لهذا المتجر.</p></div></div>
+            <div class="platform-card-list">
+                {% for domain in domains %}
+                <details class="platform-row-card {% if not domain.is_active %}platform-row-card--warn{% endif %}">
+                    <summary>
+                        <div class="platform-row-card__head">
+                            <div class="platform-row-card__title">
+                                <strong>{{ domain.host }}</strong>
+                                <small>{{ domain.domain_type }}</small>
+                            </div>
+                            <div class="platform-row-card__stats">
+                                <span class="platform-stat-pill">رئيسي: {{ 'نعم' if domain.is_primary else 'لا' }}</span>
+                                <span class="platform-stat-pill">نشط: {{ 'نعم' if domain.is_active else 'لا' }}</span>
+                            </div>
+                            <div class="platform-row-card__actions">
+                                <span class="platform-expand-toggle" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                                </span>
+                            </div>
+                        </div>
+                    </summary>
+                    <div class="platform-row-card__body">
+                        <div class="platform-row-card__body-grid">
+                            <section class="platform-row-card__block">
+                                <h4>الرابط التقني</h4>
+                                <small><span class="platform-table__technical">{{ domain.host }}</span></small>
+                            </section>
+                            <section class="platform-row-card__block">
+                                <h4>نوع الربط</h4>
+                                <small>{{ domain.domain_type }}</small>
+                            </section>
+                            <section class="platform-row-card__block">
+                                <h4>الحالة</h4>
+                                <small>{{ 'هذا هو الرابط الرئيسي للمتجر.' if domain.is_primary else 'رابط إضافي أو بديل.' }}</small><br>
+                                <small>{{ 'مفعل ويستقبل الطلبات.' if domain.is_active else 'مسجل لكنه غير مفعل حاليًا.' }}</small>
+                            </section>
+                        </div>
+                    </div>
+                </details>
+                {% else %}
+                <div class="platform-row-card"><div class="platform-row-card__body"><strong>لا توجد دومينات مسجلة.</strong></div></div>
+                {% endfor %}
+            </div>
+        </section>
+        <section class="surface-card platform-card">
+            <div class="platform-section-head"><div><h3>أحدث عمليات هذا المتجر</h3><p>ملخص سريع من سجل المنصة المرتبط بهذا المتجر.</p></div></div>
+            <ul class="platform-list-clean">{% for item in audit_rows %}<li><strong>{{ item.action_label }}</strong><small>{{ item.actor_identifier }} • {{ item.created_at_label }}</small><small>{{ item.details_text }}</small></li>{% else %}<li><strong>لا يوجد نشاط بعد لهذا المتجر.</strong></li>{% endfor %}</ul>
+        </section>
+    </div>
+
+{% elif view_mode == "audit" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">سجل رقابي قابل للفرز</span>
+            <h2>سجل المنصة</h2>
+            <p>فلترة دقيقة وتصدير CSV ومراجعة العمليات الإدارية بصياغة واضحة بدل المفاتيح التقنية الخام.</p>
+            <div class="platform-meta-strip">
+                <span class="platform-meta-pill">إجمالي السجلات: {{ audit_data.total_rows }}</span>
+                <span class="platform-meta-pill">الصفحة الحالية: {{ audit_data.page }}/{{ audit_data.total_pages }}</span>
+            </div>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin" class="button-secondary">الرجوع للوحة</a>
+            <a href="/platform-admin/audit?store_key={{ audit_data.filters.store_key }}&action_key={{ audit_data.filters.action_key }}&actor={{ audit_data.filters.actor }}&date_from={{ audit_data.filters.date_from }}&date_to={{ audit_data.filters.date_to }}&export=csv" class="button-add-primary">تصدير CSV</a>
+        </div>
+    </div>
+
+    <section class="surface-card platform-card platform-filter-shell" aria-label="فلترة سجل تدقيق المنصة">
+        <form method="get" action="/platform-admin/audit" class="platform-filter-bar platform-filter-bar--audit">
+            <label class="field">
+                <span>المتجر</span>
+                <select class="input" name="store_key">
+                    <option value="">الكل</option>
+                    {% for option in audit_filter_options.stores %}
+                    <option value="{{ option.store_key }}" {% if audit_data.filters.store_key == option.store_key %}selected{% endif %}>{{ option.display_name }} ({{ option.store_key }})</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field">
+                <span>نوع العملية</span>
+                <select class="input" name="action_key">
+                    <option value="">الكل</option>
+                    {% for action_value, action_label in audit_filter_options.actions %}
+                    <option value="{{ action_value }}" {% if audit_data.filters.action_key == action_value %}selected{% endif %}>{{ action_label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field">
+                <span>المدير</span>
+                <input class="input" name="actor" value="{{ audit_data.filters.actor }}" placeholder="اسم المستخدم">
+            </label>
+            <label class="field">
+                <span>من تاريخ</span>
+                <input class="input" type="date" name="date_from" value="{{ audit_data.filters.date_from }}">
+            </label>
+            <label class="field">
+                <span>إلى تاريخ</span>
+                <input class="input" type="date" name="date_to" value="{{ audit_data.filters.date_to }}">
+            </label>
+            <div class="platform-filter-actions">
+                <button type="submit" class="button-add-primary">تطبيق</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="surface-card platform-card">
+        <div class="platform-results-strip">
+            <p>يعرض السجل نتائج مفلترة وقابلة للتصدير حسب المتجر أو العملية أو المدير أو التاريخ.</p>
+            <div class="platform-chip-row">
+                {% if audit_data.filters.store_key %}<span class="platform-chip">المتجر: {{ audit_data.filters.store_key }}</span>{% endif %}
+                {% if audit_data.filters.action_key %}<span class="platform-chip platform-chip--warn">العملية: {{ audit_data.filters.action_key }}</span>{% endif %}
+                {% if audit_data.filters.actor %}<span class="platform-chip">المدير: {{ audit_data.filters.actor }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="platform-card-list">
+            {% for item in audit_data.rows %}
+            <details class="platform-row-card">
+                <summary>
+                    <div class="platform-row-card__head">
+                        <div class="platform-row-card__title">
+                            <strong>{{ item.action_label }}</strong>
+                            <small>{{ item.store_key or 'منصة عامة' }}</small>
+                        </div>
+                        <div class="platform-row-card__stats">
+                            <span class="platform-stat-pill">المدير: {{ item.actor_identifier }}</span>
+                            <span class="platform-stat-pill">الوقت: {{ item.created_at_label }}</span>
+                        </div>
+                        <div class="platform-row-card__actions">
+                            <span class="platform-badge-soft platform-badge-soft--neutral">سجل</span>
+                            <span class="platform-expand-toggle" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </span>
+                        </div>
+                    </div>
+                </summary>
+                <div class="platform-row-card__body">
+                    <div class="platform-row-card__body-grid">
+                        <section class="platform-row-card__block">
+                            <h4>التفاصيل</h4>
+                            <small>{{ item.details_text }}</small>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>مرجع العملية</h4>
+                            <small>المتجر: {{ item.store_key or '-' }}</small><br>
+                            <small>نوع الحدث: {{ item.action_label }}</small>
+                        </section>
+                        <section class="platform-row-card__block">
+                            <h4>الزمن والفاعل</h4>
+                            <small>المدير: {{ item.actor_identifier }}</small><br>
+                            <small>الوقت: {{ item.created_at_label }}</small>
+                        </section>
+                    </div>
+                </div>
+            </details>
+            {% else %}
+            <div class="platform-row-card"><div class="platform-row-card__body"><strong>لا توجد سجلات مطابقة.</strong></div></div>
+            {% endfor %}
+        </div>
+        <div class="platform-pagination">
+            <div>إجمالي السجلات: {{ audit_data.total_rows }}</div>
+            <div class="platform-actions-inline">
+                {% if audit_data.page > 1 %}
+                <a class="button-secondary" href="/platform-admin/audit?page={{ audit_data.page - 1 }}&store_key={{ audit_data.filters.store_key }}&action_key={{ audit_data.filters.action_key }}&actor={{ audit_data.filters.actor }}&date_from={{ audit_data.filters.date_from }}&date_to={{ audit_data.filters.date_to }}">السابق</a>
+                {% endif %}
+                <span>صفحة {{ audit_data.page }} من {{ audit_data.total_pages }}</span>
+                {% if audit_data.page < audit_data.total_pages %}
+                <a class="button-secondary" href="/platform-admin/audit?page={{ audit_data.page + 1 }}&store_key={{ audit_data.filters.store_key }}&action_key={{ audit_data.filters.action_key }}&actor={{ audit_data.filters.actor }}&date_from={{ audit_data.filters.date_from }}&date_to={{ audit_data.filters.date_to }}">التالي</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+{% elif view_mode == "account_password" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">حماية الحساب الإداري</span>
+            <h2>أمان المنصة</h2>
+            <p>إدارة جلساتك الحالية وتحديث كلمة المرور وسياسات الحماية الأساسية.</p>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin" class="button-secondary">الرجوع للوحة</a>
+            <a href="/platform-admin/logout" class="button-secondary">إنهاء الجلسة الحالية</a>
+        </div>
+    </div>
+
+    {% if error %}<div class="notice danger">{{ error }}</div>{% endif %}
+
+    <div class="stack-lg">
+        <section class="surface-card platform-card">
+            <div class="platform-section-head">
+                <div>
+                    <h3>الجلسات</h3>
+                    <p>ملخص الجلسة الحالية وآخر دخول محفوظ لهذا الحساب الإداري.</p>
+                </div>
+            </div>
+            <div class="platform-session-list">
+                {% for session in active_sessions %}
+                <article class="platform-session-card">
+                    <div class="platform-session-card__head">
+                        <div>
+                            <h4>{{ session.title }}</h4>
+                            <p>{{ session.status }}</p>
+                        </div>
+                        <span class="platform-badge-soft {% if session.is_current %}platform-badge-soft--ok{% else %}platform-badge-soft--neutral{% endif %}">{% if session.is_current %}الجلسة الحالية{% else %}آخر دخول معروف{% endif %}</span>
+                    </div>
+                    <dl class="platform-kv">
+                        <dt>عنوان IP</dt><dd><span class="platform-table__technical">{{ session.ip }}</span></dd>
+                        <dt>الجهاز / المتصفح</dt><dd>{{ session.device }}</dd>
+                        <dt>الوقت</dt><dd>{{ session.time }}</dd>
+                    </dl>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="surface-card platform-card">
+            <div class="platform-form-card">
+                <h3>تغيير كلمة المرور</h3>
+                <p>استخدم كلمة مرور قوية وحديثة للحساب الإداري.</p>
+                <form method="post" action="/platform-admin/account/password" class="stack-lg">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <div class="stack-md">
+                        {% if not force_password_change %}
+                        <label class="field"><span>كلمة المرور الحالية</span><input class="input" type="password" name="current_password" autocomplete="current-password"></label>
+                        {% endif %}
+                        <label class="field"><span>كلمة المرور الجديدة</span><input class="input" type="password" name="new_password" autocomplete="new-password" required></label>
+                        <label class="field"><span>تأكيد كلمة المرور الجديدة</span><input class="input" type="password" name="confirm_password" autocomplete="new-password" required></label>
+                    </div>
+                    <div class="platform-form-actions">
+                        <span class="platform-subtle-note">الحد الأدنى الحالي 8 أحرف.</span>
+                        <button type="submit" class="button-add-primary">حفظ كلمة المرور</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card platform-card">
+            <div class="platform-section-head">
+                <div>
+                    <h3>سياسات الأمان</h3>
+                    <p>الضوابط الأساسية المفعلة لحماية تسجيل الدخول والحساب الإداري.</p>
+                </div>
+            </div>
+            <div class="platform-option-list">
+                {% for option in security_options[:2] %}
+                <article class="platform-option-card">
+                    <h4>{{ option.title }}</h4>
+                    <p>{{ option.description }}</p>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+{% elif view_mode == "settings" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">سياسات تشغيل عامة</span>
+            <h2>إعدادات المنصة</h2>
+            <p>تحديد سياسات عامة مثل حدود الاحتفاظ في سجل النشاط وسلة المحذوفات.</p>
+            <div class="platform-meta-strip">
+                <span class="platform-meta-pill">التطبيق يطبّق الحدود فور الحفظ</span>
+                <span class="platform-meta-pill">الإعدادات عامة لكل المتاجر</span>
+            </div>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin" class="button-secondary">الرجوع للوحة</a>
+        </div>
+    </div>
+
+    <div class="platform-settings-grid">
+        <section class="surface-card surface-card--form platform-card">
+            <div class="platform-form-card">
+                <h3>سياسات الاحتفاظ</h3>
+                <p>تتحكم هذه الحدود بعدد السجلات التي تبقى محفوظة لكل متجر، ويتم تطبيقها مباشرة عند الحفظ.</p>
+                <form method="post" action="/platform-admin/settings" class="stack-lg">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <div class="grid-2 platform-grid">
+                        <label class="field">
+                            <span>حد سجل النشاط</span>
+                            <input class="input" type="number" min="1" step="1" name="activity_log_retention_limit" value="{{ retention_settings.activity_log_retention_limit }}">
+                            <small class="field-hint">سيحتفظ النظام بآخر عدد من العمليات فقط لكل متجر.</small>
+                        </label>
+                        <label class="field">
+                            <span>حد سلة المحذوفات</span>
+                            <input class="input" type="number" min="1" step="1" name="deleted_items_retention_limit" value="{{ retention_settings.deleted_items_retention_limit }}">
+                            <small class="field-hint">سيحتفظ النظام بآخر عدد من العناصر المحذوفة فقط لكل متجر.</small>
+                        </label>
+                    </div>
+                    <div class="platform-form-actions">
+                        <a href="/platform-admin/settings" class="button-secondary">استعادة القيم الحالية</a>
+                        <button type="submit" class="button-add-primary">حفظ الإعدادات</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card platform-card">
+            <div class="platform-data-card">
+                <h4>ملخص القيم الحالية</h4>
+                <dl class="platform-kv">
+                    <dt>حد سجل النشاط</dt><dd>{{ retention_settings.activity_log_retention_limit }}</dd>
+                    <dt>حد سلة المحذوفات</dt><dd>{{ retention_settings.deleted_items_retention_limit }}</dd>
+                    <dt>نطاق التطبيق</dt><dd>جميع المتاجر</dd>
+                    <dt>آلية التطبيق</dt><dd>تُطبق الحدود مباشرة بعد الحفظ وعلى الإدخالات الجديدة كذلك.</dd>
+                </dl>
+                <div class="platform-divider"></div>
+                <p class="platform-subtle-note">يفضل استخدام أرقام معتدلة حتى تبقى قواعد البيانات خفيفة مع الحفاظ على سجل تشغيلي مفيد للمراجعة.</p>
+            </div>
+        </section>
+    </div>
+
+{% elif view_mode == "platform_notifications" %}
+    <div class="platform-hero-clean platform-hero-clean--compact">
+        <div>
+            <span class="platform-kicker">إشعارات المنصة</span>
+            <h2>مركز التنبيهات الإدارية</h2>
+            <p>ملخص موحد لأهم الأحداث التشغيلية: المتاجر المتوقفة، مشاكل البريد والبوت، التجديدات القريبة، وأحدث النشاط الإداري.</p>
+            <div class="platform-meta-strip">
+                <span class="platform-meta-pill">الإجمالي: {{ platform_notifications_total }}</span>
+                <span class="platform-meta-pill">تحتاج انتباه: {{ platform_notifications_unread }}</span>
+            </div>
+        </div>
+        <div class="platform-actions-inline">
+            <a href="/platform-admin" class="button-secondary">الرجوع للوحة</a>
+            <a href="/platform-admin/stores" class="button-secondary">فتح المتاجر</a>
+        </div>
+    </div>
+
+    <section class="surface-card platform-card">
+        <ul class="platform-list-clean">
+            {% for item in platform_notifications %}
+            <li>
+                <div class="platform-notification-item">
+                    <div class="platform-notification-item__body">
+                        <strong>{{ item.title }}</strong>
+                        <p>{{ item.summary }}</p>
+                        <small>{{ item.details }}</small>
+                    </div>
+                    <div class="platform-notification-item__meta">
+                        <span class="platform-badge-soft {% if item.level == 'danger' %}platform-badge-soft--danger{% elif item.level == 'warn' %}platform-badge-soft--warn{% else %}platform-badge-soft--neutral{% endif %}">{{ item.level_label }}</span>
+                        <small>{{ item.created_at_label }}</small>
+                        <a href="{{ item.action_url }}" class="button-secondary">{{ item.action_label }}</a>
+                    </div>
+                </div>
+            </li>
+            {% else %}
+            <li><strong>لا توجد إشعارات حاليًا.</strong><small>الوضع التشغيلي الحالي مستقر، وعند ظهور أي تنبيه ستجده هنا.</small></li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}
+</section>
+
+<script>
+(function () {
+  const form = document.getElementById('store-create-form');
+  if (!form) return;
+  [
+    'select[name="status"]',
+    'select[name="currency_code"]',
+    'input[name="owner_name"]',
+    'input[name="owner_email"]',
+    'input[name="admin_username"]',
+    'input[name="admin_password"]',
+    'select[name="billing_currency"]',
+    'input[name="subscription_start_at"]',
+    'input[name="subscription_duration_days"]'
+  ].forEach((selector) => {
+    const field = form.querySelector(selector);
+    if (field) field.required = true;
+  });
+  const startInput = form.querySelector('input[name="subscription_start_at"]');
+  const durationInput = form.querySelector('input[name="subscription_duration_days"]');
+  const expiryInput = form.querySelector('input[name="expires_at_display"]');
+  function syncExpiryDate() {
+    if (!startInput || !durationInput || !expiryInput || !startInput.value) return;
+    const duration = Math.max(parseInt(durationInput.value || '0', 10) || 0, 1);
+    const startDate = new Date(startInput.value + 'T00:00:00');
+    if (Number.isNaN(startDate.getTime())) return;
+    startDate.setDate(startDate.getDate() + duration);
+    expiryInput.value = startDate.toISOString().slice(0, 10);
+  }
+  if (startInput) startInput.addEventListener('change', syncExpiryDate);
+  if (durationInput) durationInput.addEventListener('input', syncExpiryDate);
+  syncExpiryDate();
+  const steps = Array.from(form.querySelectorAll('[data-step-panel]'));
+  const labels = Array.from(document.querySelectorAll('.platform-step'));
+  let current = 0;
+
+  function sync() {
+    steps.forEach((panel, index) => panel.classList.toggle('is-active', index === current));
+    labels.forEach((item, index) => item.classList.toggle('is-active', index === current));
+  }
+
+  labels.forEach((item, index) => {
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+    item.addEventListener('click', function () {
+      current = index;
+      sync();
+    });
+    item.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        current = index;
+        sync();
+      }
+    });
+  });
+
+  form.querySelectorAll('[data-step-next]').forEach((button) => {
+    button.addEventListener('click', function () {
+      if (current < steps.length - 1) {
+        current += 1;
+        sync();
+      }
+    });
+  });
+
+  form.querySelectorAll('[data-step-prev]').forEach((button) => {
+    button.addEventListener('click', function () {
+      if (current > 0) {
+        current -= 1;
+        sync();
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

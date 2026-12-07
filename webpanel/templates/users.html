@@ -1,0 +1,532 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+<div class="users-page members-page">
+    {% set can_users_add = has_permission('users_add') %}
+    {% set can_users_edit = has_permission('users_edit') %}
+    {% set can_users_delete = has_permission('users_delete') %}
+    {% set total_users = users|length %}
+    {% set active_users = users|selectattr("is_active")|list|length %}
+    {% set admin_users = users|selectattr("role", "equalto", "admin")|list|length %}
+    {% set stopped_users = users|rejectattr("is_active")|list|length %}
+
+    <section class="workspace-header workspace-header--members">
+        <div class="workspace-header__meta">
+            <span class="eyebrow">{% if selected_user %}تفاصيل المستخدم{% else %}إدارة المستخدمين{% endif %}</span>
+            <h2 class="workspace-header__title">{% if selected_user %}لوحة إدارة المستخدم{% else %}المستخدمون{% endif %}
+            </h2>
+            {% if selected_user %}
+            <p class="workspace-header__subtitle">إدارة دور المستخدم، وصوله إلى الويب، ومراجعة تفاصيل الصلاحيات الفردية.
+            </p>
+            {% else %}
+            <p class="workspace-header__subtitle">قائمة المستخدمين كاملة مع أدوات للبحث والفلترة السريعة وتعديل
+                الصلاحيات الفردية بإشراف متكامل.</p>
+            {% endif %}
+        </div>
+        <div class="workspace-header__actions">
+            {% if selected_user %}
+            <a href="/users?sort_by={{ selected_sort_by }}" class="button-secondary" data-preserve-scroll>العودة للمستخدمين</a>
+            {% else %}
+            <form method="get" action="/users" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+                <label class="members-sort-trigger">
+                    <span>ترتيب</span>
+                    <select name="sort_by" onchange="this.form.requestSubmit()">
+                        {% for option in sort_options %}
+                        <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+            {% if can_users_add %}
+            <button type="button" class="button-add-primary members-add-trigger" data-open-dialog="add-user-dialog">+
+                إضافة مستخدم</button>
+            {% endif %}
+            {% endif %}
+        </div>
+    </section>
+
+    {% if not selected_user %}
+    <section class="members-summary-strip">
+        <article class="overview-card overview-card--compact">
+            <span>إجمالي المستخدمين</span>
+            <strong>{{ total_users }}</strong>
+            <small>العدد الكلي للحسابات المسجلة.</small>
+        </article>
+        <article class="overview-card overview-card--compact">
+            <span>النشطون</span>
+            <strong>{{ active_users }}</strong>
+            <small>حسابات فعالة ولها قدرة على الدخول.</small>
+        </article>
+        <article class="overview-card overview-card--compact">
+            <span>المدراء</span>
+            <strong>{{ admin_users }}</strong>
+            <small>حسابات إدارية ذات صلاحيات مركزية.</small>
+        </article>
+        <article class="overview-card overview-card--compact">
+            <span>الموقوفون</span>
+            <strong>{{ stopped_users }}</strong>
+            <small>تم حظر أو إيقاف وصولهم للنظام.</small>
+        </article>
+    </section>
+
+    <section class="members-list-layout">
+        <div class="members-list-layout__main">
+
+            <article class="surface-card" id="users-list-card">
+                <div class="surface-card__head surface-card__head--sticky">
+                    <div>
+                        <h3 class="surface-card__title">قائمة المستخدمين</h3>
+                        <p class="surface-card__subtitle">راجع بيانات كل مستخدم مع الوصول السريع لإدارة الحساب
+                            والصلاحيات.</p>
+                    </div>
+                    <span class="surface-card__link">النتائج: <span data-users-count>{{ total_users }}</span></span>
+                </div>
+
+                {% if users %}
+                <div class="members-list teams-list" data-users-list>
+                    {% for user in users %}
+                    {% set bot_enabled = user.bot_enabled if user.bot_enabled is defined else user.is_active %}
+                    <article class="member-card team-card" data-user-item data-user-name="{{ user.name|lower }}"
+                        data-user-id="{{ user.user_id }}" data-user-role="{{ user.role|lower }}"
+                        data-user-status="{% if user.is_active %}active{% else %}inactive{% endif %}">
+                        <div class="member-card__identity">
+                            <div class="member-card__identity-copy">
+                                <div class="member-card__title-row">
+
+                                    <strong class="member-card__name" title="{{ user.name }}">{{ user.name }}</strong>
+                                    <span class="member-card__id">#{{ user.user_id }}</span>
+                                </div>
+                                <span class="member-card__email">{{ "مدير النطاق" if user.role == "admin" else "موظف تشغيل" if user.role == "staff" else "مستخدم
+                                    قياسي" }}</span>
+                                <div class="member-card__meta-pills">
+                                    <span class="member-card__pill">{{ user.permissions_count }} صلاحية</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">حالة الوصول</span>
+                            <strong class="member-card__section-value">
+                                {% if user.is_active %}
+                                <span class="text-green-600 dark:text-green-400">نشط</span>
+                                {% else %}
+                                <span class="text-red-600 dark:text-red-400">موقوف</span>
+                                {% endif %}
+                            </strong>
+                            <span class="member-card__section-meta">تحديث: {{ user.updated_at|date_only if
+                                user.updated_at else "حديث" }}</span>
+                        </div>
+
+                        <div class="member-card__section">
+                            <span class="member-card__section-label">تفضيلات الربط</span>
+                            <span class="member-card__section-note">
+                                الويب: {% if user.web_enabled %}<span
+                                    class="text-green-600 dark:text-green-400">مفعل</span>{% else %}لا يوجد{% endif %}
+                            </span>
+                            <span class="member-card__section-note">
+                                البوت: {% if bot_enabled %}<span
+                                    class="text-green-600 dark:text-green-400">مفعل</span>{% else %}لا يوجد{% endif %}
+                            </span>
+                        </div>
+
+                        <div class="member-card__section member-card__section--status">
+                            <span class="member-card__section-label">دور النظام</span>
+                            {% if user.role == "admin" %}
+                            <span class="pill pill--indigo">إداري (Admin)</span>
+                            {% elif user.role == "staff" %}
+                            <span class="pill pill--amber">موظف (Staff)</span>
+                            {% else %}
+                            <span class="pill pill--slate">مستخدم (User)</span>
+                            {% endif %}
+                            <div class="member-card__meta-pills">
+                                {% if can_users_edit %}
+                                <a href="/users?selected_user_id={{ user.user_id }}&sort_by={{ selected_sort_by }}#selected-user-card"
+                                    class="button-secondary button-secondary--compact"
+                                    style="font-size: 0.75rem;">تعديل</a>
+                                {% endif %}
+                                {% if can_users_delete %}
+                                <form method="post" action="/users/{{ user.user_id }}/delete" class="inline-form"
+                                    data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف المستخدم"
+                                    data-confirm-text="سيُنقل المستخدم إلى سلة المحذوفات ويمكن استعادته لاحقًا. هل تريد المتابعة؟"
+                                    data-loading-text="جارِ حذف المستخدم...">
+                                    <button type="submit" class="button-danger"
+                                        style="font-size: 0.75rem;">حذف</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+
+                <div class="members-list__empty" data-users-empty-filtered hidden>
+                    <span class="members-list__empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                    </span>
+                    <strong>لا يوجد سجلات متطابقة</strong>
+                    <span>حاول تغيير الكلمات البحثية المكتوبة أو الفلاتر القائمة.</span>
+                </div>
+                {% else %}
+                <div class="members-list__empty">
+                    <span class="members-list__empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                    </span>
+                    <strong>لا يتوفر مستخدمين</strong>
+                    <span>يمكنك البدء بإضافة حسابات من خلال زر الإضافة المخصص.</span>
+                </div>
+                {% endif %}
+            </article>
+
+            {% if can_users_add %}
+            <dialog class="app-dialog app-dialog--wide" id="add-user-dialog">
+                <article class="surface-card surface-card--modal">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">إضافة مستخدم جديد</h3>
+                            <p class="surface-card__subtitle">الخطوة الأولى تتمثل بإضافة المعرف الأساسي والاسم لبدء
+                                تخصيص الصلاحيات.</p>
+                        </div>
+                        <button type="button" class="surface-card__link surface-card__link--button"
+                            data-close-dialog>إغلاق</button>
+                    </div>
+                    <form method="post" action="/users/add" class="form-grid" style="padding: 1.5rem;"
+                        data-preserve-scroll data-live-page-submit="1" data-loading-text="إضافة...">
+                        <label>
+                            <span>المعرّف (ID)</span>
+                            <input type="number" name="user_id" required>
+                        </label>
+                        <label>
+                            <span>الاسم الخاص</span>
+                            <input type="text" name="name" required>
+                        </label>
+                        <label class="member-editor__span-full">
+                            <span>الدور المبدئي</span>
+                            <select name="role">
+                                <option value="staff">موظف تشغيل</option>
+                                <option value="user" selected>مستخدم قياسي</option>
+                                <option value="admin">مدير كلي النظام</option>
+                            </select>
+                        </label>
+                        <div class="form-actions member-editor__span-full">
+                            <button type="submit">إتمام الإضافة والتحويل</button>
+                        </div>
+                    </form>
+                </article>
+            </dialog>
+            {% endif %}
+        </div>
+    </section>
+
+    {% else %}
+    {% set selected_bot_enabled = selected_user.bot_enabled if selected_user.bot_enabled is defined else
+    selected_user.is_active %}
+    <section class="overview-strip" style="margin-bottom: 2rem;">
+        <article class="overview-card">
+            <span>المستخدم المحدد</span>
+            <strong>#{{ selected_user.user_id }}</strong>
+            <small>أنت داخل جلسة التعديل لحساب {{ selected_user.name }}.</small>
+        </article>
+        <article class="overview-card">
+            <span>المنصب / الدور</span>
+            <strong>{{ "مدير الإدارة" if selected_user.role == "admin" else "موظف تشغيل" if selected_user.role == "staff" else "مستخدم قياسي" }}</strong>
+            <small>الدور المحدد يعطي صلاحيات تلقائية.</small>
+        </article>
+        <article class="overview-card">
+            <span>الأمان</span>
+            <strong>{{ selected_user.permissions_count }} سماحية</strong>
+            <small>الوصول يختلف على الويب مقارنة بالبوت.</small>
+        </article>
+        <article class="overview-card">
+            <span>الحالة</span>
+            <strong>{% if selected_user.is_active %}متاح ونشط{% else %}موقوف{% endif %}</strong>
+            <small>يجب تفعيل الحساب لضمان وصوله للوظائف.</small>
+        </article>
+    </section>
+
+    <section class="member-editor" id="selected-user-card">
+        <article class="surface-card member-editor__hero">
+            <div class="member-editor__hero-copy">
+                <span class="eyebrow">إدارة الوصول والتراخيص</span>
+                <h3 class="member-editor__hero-title">تعديل بيانات المستخدم: {{ selected_user.name }}</h3>
+                <p class="member-editor__hero-subtitle">تحكم بصلاحيات ويب/بوت الحساب بدقة مع عرض شامل لكل تفضيلات الوصول
+                    الحالية بصورة ديناميكية ومنظمة.</p>
+            </div>
+            <div class="member-editor__hero-actions">
+                {% if can_users_delete %}
+                <form method="post" action="/users/{{ selected_user.user_id }}/delete" class="inline-form"
+                    data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف المستخدم"
+                    data-confirm-text="سيُنقل المستخدم إلى سلة المحذوفات ويمكن استعادته لاحقًا. هل تريد المتابعة؟"
+                    data-loading-text="جارِ حذف المستخدم...">
+                    <button type="submit" class="button-danger">حذف المستخدم</button>
+                </form>
+                {% endif %}
+                <a href="/users" class="button-secondary" data-preserve-scroll>إلغاء التعديل</a>
+            </div>
+        </article>
+
+        <div class="member-editor__layout">
+            <div class="member-editor__main">
+                <article class="surface-card member-editor__section">
+                    <div class="surface-card__head" style="padding-bottom: 0.75rem;">
+                        <div>
+                            <h3 class="surface-card__title">الدور والحالة</h3>
+                            <p class="surface-card__subtitle">تحديث الدور وتفعيل/إيقاف المستخدم.</p>
+                        </div>
+                        {% if not can_users_edit %}
+                        <span class="surface-card__link">عرض فقط</span>
+                        {% endif %}
+                    </div>
+                    <div style="padding: 0 1.5rem 1.5rem 1.5rem;">
+                        <form method="post" action="/users/{{ selected_user.user_id }}/role"
+                            data-preserve-scroll data-live-page-submit="1"
+                            data-loading-text="مراجعة...">
+                            <fieldset {% if not can_users_edit %}disabled{% endif %} style="display: contents;">
+                            <label style="margin: 0;">
+                                <span>تحييد الدور</span>
+                                <select name="role">
+                                    <option value="admin" {% if selected_user.role=="admin" %}selected{% endif %}>مدير
+                                        كامل النظام</option>
+                                    <option value="staff" {% if selected_user.role=="staff" %}selected{% endif %}>موظف
+                                        تشغيل</option>
+                                    <option value="user" {% if selected_user.role=="user" %}selected{% endif %}>مستخدم
+                                        مقيد</option>
+                                </select>
+                            </label>
+                            <button type="submit" class="button-secondary"
+                                style="height: 42px; margin-bottom: 0.25rem;">تثبيت الدور</button>
+                            </fieldset>
+                        </form>
+
+                        <form method="post" action="/users/{{ selected_user.user_id }}/toggle" data-preserve-scroll
+                            data-live-page-submit="1" data-confirm-title="تغيير حالة الحساب"
+                            data-confirm-text="هل أنت متأكد من تغيير حالة نشاط هذا الحساب؟ سيؤثر هذا مباشرة على قدرة المستخدم على تسجيل الدخول.">
+                            <fieldset {% if not can_users_edit %}disabled{% endif %} style="display: contents;">
+                            <input type="hidden" name="is_active"
+                                value="{% if selected_user.is_active %}0{% else %}1{% endif %}">
+                            <button type="submit"
+                                class="{% if selected_user.is_active %}button-danger{% else %}button-secondary{% endif %}">
+                                {% if selected_user.is_active %}إيقاف الحساب{% else %}تفعيل الحساب{% endif %}
+                            </button>
+                            </fieldset>
+                        </form>
+                    </div>
+                </article>
+
+                <article class="surface-card member-editor__section">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">وصول لوحة الويب</h3>
+                            <p class="surface-card__subtitle">تكوين مستخدم الويب وكلمات المرور الخاصة بالدخول المنفصل.
+                            </p>
+                        </div>
+                        {% if not can_users_edit %}
+                        <span class="surface-card__link">عرض فقط</span>
+                        {% endif %}
+                    </div>
+                    <form method="post" action="/users/{{ selected_user.user_id }}/web-access" class="form-grid"
+                        style="padding: 1.5rem;" data-preserve-scroll data-live-page-submit="1">
+                        <fieldset {% if not can_users_edit %}disabled{% endif %} style="display: contents;">
+                        <label>
+                            <span>الاسم التعريفي لتسجيل الدخول</span>
+                            <input type="text" name="web_username" value="{{ selected_user.web_username or '' }}">
+                        </label>
+                        <label>
+                            <span>كلمة مرور الدخول</span>
+                            <input type="password" name="web_password" placeholder="اتركها للحفاظ على الباسورد الحالية">
+                        </label>
+                        <label class="member-editor__span-full">
+                            <span>حالة صلاحية الدخول</span>
+                            <select name="web_enabled">
+                                <option value="1" {% if selected_user.web_enabled %}selected{% endif %}>الدخول مسموح
+                                    ومفعل</option>
+                                <option value="0" {% if not selected_user.web_enabled %}selected{% endif %}>الدخول مرفوض
+                                    (موقوف)</option>
+                            </select>
+                        </label>
+                        <label class="member-editor__span-full">
+                            <span>سياسة كلمة المرور</span>
+                            <select name="password_reset_required">
+                                <option value="0" {% if not selected_user.password_reset_required %}selected{% endif %}>لا يوجد تغيير إجباري</option>
+                                <option value="1" {% if selected_user.password_reset_required %}selected{% endif %}>إجبار على تغيير كلمة المرور عند الدخول القادم</option>
+                            </select>
+                        </label>
+                        <div class="form-actions member-editor__form-actions member-editor__span-full">
+                            <button type="submit">اعتماد تخصيص الويب</button>
+                        </div>
+                        </fieldset>
+                    </form>
+                </article>
+
+                <article class="surface-card member-editor__section">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">الصلاحيات والتراخيص المبنية</h3>
+                            <p class="surface-card__subtitle">اختر المكونات والخصائص التي يظهر صلاحيات المستخدم بتعديلها
+                                والوصول المعاق.</p>
+                        </div>
+                        <span class="surface-card__link">إجمالي: {{ selected_user.permissions_count }}</span>
+                    </div>
+                    <form method="post" action="/users/{{ selected_user.user_id }}/permissions" class="users-permissions-form"
+                        data-preserve-scroll data-live-page-submit="1">
+                        <fieldset {% if not can_users_edit %}disabled{% endif %} style="display: contents;">
+                        <div class="users-permission-groups">
+                            {% for group in permission_groups %}
+                            <div class="users-permission-group">
+                                <div class="users-permission-group__head">
+                                    <h4 class="users-permission-group__title">{{ group["title"] }}</h4>
+                                    <span>{{ group["keys"]|length }}</span>
+                                </div>
+                                <div class="users-permission-grid">
+                                    {% for key in group["keys"] %}
+                                    {% if key in permission_labels %}
+                                    <label class="users-permission-option">
+                                        <input type="checkbox" name="permissions" value="{{ key }}" {% if key in
+                                            selected_permissions %}checked{% endif %}>
+                                        <span>{{ permission_labels[key] }}</span>
+                                    </label>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endfor %}
+
+                        </div>
+
+                        <div class="form-actions member-editor__form-actions">
+                            <button type="submit">تثبيت جميع الصلاحيات</button>
+                        </div>
+                        </fieldset>
+                    </form>
+                </article>
+
+            </div>
+            <aside class="member-editor__side">
+                <article class="surface-card member-editor__summary" style="position: sticky; top: 5rem;">
+                    <div class="surface-card__head">
+                        <div>
+                            <h3 class="surface-card__title">معلومات الحساب الشاملة</h3>
+                            <p class="surface-card__subtitle">ملخص تفصيلي لمعطيات الحساب لتسهيل المراجعة السريعة.</p>
+                        </div>
+                    </div>
+                    <div class="entity-summary">
+                        <div>
+                            <span>هوية النظام</span>
+                            <strong>#{{ selected_user.user_id }} • {{ selected_user.name }}</strong>
+                        </div>
+                        <div>
+                            <span>الدور المبرمج</span>
+                            <strong>{{ "مدير الإدارة (Admin)" if selected_user.role == "admin" else "موظف التشغيل (Staff)" if selected_user.role == "staff" else "مستوى المستخدم
+                                العادي" }}</strong>
+                        </div>
+                        <div>
+                            <span>مرحلة التحديث</span>
+                            <strong>{{ selected_user.updated_at|date_only if selected_user.updated_at else "لحظية"
+                                }}</strong>
+                        </div>
+                    </div>
+                    <div class="details-grid details-grid--cards member-editor__details">
+                        <div><span>معرف الدخول</span><strong>{{ selected_user.web_username or 'غير معرف' }}</strong>
+                        </div>
+                        <div><span>الحالة</span><strong>{% if selected_user.is_active %}<span
+                                    class="text-green-600 dark:text-green-400">نشط</span>{% else %}<span
+                                    class="text-red-500">حظر</span>{% endif %}</strong></div>
+                        <div><span>حالة الويب</span><strong>{% if selected_user.web_enabled %}<span
+                                    class="text-green-600 dark:text-green-400">مسموح</span>{% else %}معلق{% endif
+                                %}</strong></div>
+                        <div><span>حالة البوت</span><strong>{% if selected_bot_enabled %}<span
+                                    class="text-green-600 dark:text-green-400">مثبت</span>{% else %}لاغي{% endif
+                                %}</strong></div>
+                        <div><span>آخر دخول</span><strong>{{ selected_user.last_login_at|date_only if selected_user.last_login_at else 'لا يوجد بعد' }}</strong></div>
+                        <div><span>عنوان IP</span><strong>{{ selected_user.last_login_ip or 'غير مسجل' }}</strong></div>
+                        <div><span>المحاولات الفاشلة</span><strong>{{ selected_user.failed_login_attempts }}</strong></div>
+                        <div><span>القفل حتى</span><strong>{{ selected_user.locked_until|date_only if selected_user.locked_until else 'غير مقفل' }}</strong></div>
+                        <div><span>إجبار تغيير كلمة المرور</span><strong>{% if selected_user.password_reset_required %}مطلوب{% else %}غير مطلوب{% endif %}</strong></div>
+                        <div><span>آخر تغيير كلمة مرور</span><strong>{{ selected_user.password_changed_at|date_only if selected_user.password_changed_at else 'غير متوفر' }}</strong></div>
+                    </div>
+                    <div
+                        style="padding: 1.5rem; pt: 0; background: var(--surface-muted); border-top: 1px solid var(--border); text-align: center; border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);">
+                        <small style="color: var(--ink-muted); font-size: 0.75rem;">للأمان كل التعديلات تطبق لحظيًا
+                            بمجرد الحفظ والاعتماد.</small>
+                    </div>
+                </article>
+            </aside>
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+{% if not selected_user %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var listContainer = document.querySelector("[data-users-list]");
+        if (!listContainer) return;
+
+        var items = Array.prototype.slice.call(document.querySelectorAll("[data-user-item]"));
+        var searchInput = document.querySelector("[data-users-search]");
+        var roleFilter = document.querySelector("[data-users-role]");
+        var statusFilter = document.querySelector("[data-users-status]");
+        var resetButton = document.querySelector("[data-users-reset]");
+        var countNode = document.querySelector("[data-users-count]");
+        var filteredEmpty = document.querySelector("[data-users-empty-filtered]");
+
+        function normalize(value) {
+            return (value || "").toString().trim().toLowerCase();
+        }
+
+        function applyFilters() {
+            var searchValue = normalize(searchInput && searchInput.value);
+            var roleValue = normalize(roleFilter && roleFilter.value);
+            var statusValue = normalize(statusFilter && statusFilter.value);
+            var visible = 0;
+
+            items.forEach(function (item) {
+                var haystack = [
+                    item.getAttribute("data-user-name"),
+                    item.getAttribute("data-user-id"),
+                    item.getAttribute("data-user-role"),
+                    item.getAttribute("data-user-status")
+                ].join(" ");
+
+                var matchesSearch = !searchValue || normalize(haystack).indexOf(searchValue) !== -1;
+                var matchesRole = !roleValue || normalize(item.getAttribute("data-user-role")) === roleValue;
+                var matchesStatus = !statusValue || normalize(item.getAttribute("data-user-status")) === statusValue;
+                var shouldShow = matchesSearch && matchesRole && matchesStatus;
+
+                item.hidden = !shouldShow;
+                if (shouldShow) visible += 1;
+            });
+
+            if (countNode) countNode.textContent = visible;
+            if (filteredEmpty) filteredEmpty.hidden = visible !== 0;
+        }
+
+        [searchInput, roleFilter, statusFilter].forEach(function (control) {
+            if (!control) return;
+            control.addEventListener("input", applyFilters);
+            control.addEventListener("change", applyFilters);
+        });
+
+        if (resetButton) {
+            resetButton.addEventListener("click", function () {
+                if (searchInput) searchInput.value = "";
+                if (roleFilter) roleFilter.value = "";
+                if (statusFilter) statusFilter.value = "";
+                applyFilters();
+            });
+        }
+
+        applyFilters();
+    });
+</script>
+{% endif %}
+{% endblock %}

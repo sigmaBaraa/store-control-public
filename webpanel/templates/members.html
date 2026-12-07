@@ -1,0 +1,1206 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="members-page">
+{% set can_members_add = has_permission('members_add') %}
+{% set can_members_edit = has_permission('members_edit') %}
+{% set can_members_delete = has_permission('members_delete') %}
+{% set can_members_renew = has_permission('members_renew') %}
+{% set can_customers_view = has_permission('customers_view') %}
+{% set can_customers_edit = has_permission('customers_edit') %}
+{% set can_invoice_resend = has_permission('invoice_resend') %}
+{% set can_expiry_notice_resend = has_permission('expiry_notice_resend') %}
+{% set can_member_message_send = has_permission('member_message_send') %}
+{% set can_data_import = has_permission('data_import') %}
+{% set can_data_export = has_permission('data_export') %}
+{% if not edit_member and not selected_member and not add_member_page %}
+{% set active_filters_count = [selected_team_id, selected_service_key, selected_status, selected_is_trial, selected_search_text] | select | list | length %}
+{% set total_members_count = members_all_total|default(total_members|default(members_total, true), true) %}
+{% set active_members_count = members | selectattr("status.label", "equalto", "نشط") | list | length %}
+{% set expired_members_count = members | selectattr("status.label", "equalto", "منتهي") | list | length %}
+{% endif %}
+<section class="workspace-header{% if not edit_member and not selected_member %} workspace-header--members{% endif %}{% if selected_member %} workspace-header--detail-mode{% endif %}">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">{% if edit_member or selected_member or add_member_page %}إدارة المبيعات{% else %}المبيعات{% endif %}</span>
+        {% if edit_member %}
+        <h2 class="workspace-header__title">تعديل البيع</h2>
+        <p class="workspace-header__subtitle">حرّر بيانات سجل البيع أو الاشتراك ضمن صفحة كاملة ومريحة بدون نوافذ منبثقة، مع الاحتفاظ بكل منطق التعديل الحالي.</p>
+        {% elif add_member_page %}
+        <h2 class="workspace-header__title">إضافة بيع</h2>
+        <p class="workspace-header__subtitle">صفحة مستقلة لإضافة سجل بيع أو اشتراك جديد بكل الحقول المطلوبة، ومناسبة للديسكتوب والجوال بدون أي نافذة منبثقة.</p>
+        {% elif selected_member %}
+        <h2 class="workspace-header__title">تفاصيل العميل والسجل</h2>
+        <p class="workspace-header__subtitle">عرض موحد لملف العميل مع كل الاشتراكات والفواتير المرتبطة، مع إبقاء إجراءات سجل البيع الحالي متاحة.</p>
+        {% else %}
+        <h2 class="workspace-header__title">المبيعات</h2>
+        {% endif %}
+    </div>
+    <div class="workspace-header__actions{% if selected_member %} workspace-header__actions--detail{% endif %}">
+        {% if edit_member %}
+        <a href="/members{{ members_query }}#members-list-card" class="button-secondary" data-preserve-scroll>العودة إلى المبيعات</a>
+        {% elif selected_member %}
+        {% if detail_context_return_to %}
+        <a href="{{ detail_context_return_to }}" class="button-secondary" data-preserve-scroll>العودة للسياق السابق</a>
+        {% endif %}
+        {% if can_customers_edit and selected_member_customer and selected_member_customer.customer_id %}
+        <a href="/customers/{{ selected_member_customer.customer_id }}/edit?return_to={{ detail_context_url|urlencode }}" class="button-add-primary">تعديل بيانات العميل</a>
+        {% endif %}
+        <a href="/members{{ members_query }}#members-list-card" class="button-secondary members-ghost-button" data-preserve-scroll>عودة</a>
+        {% elif add_member_page %}
+        <a href="/members{{ members_query }}#members-list-card" class="button-secondary" data-preserve-scroll>العودة إلى المبيعات</a>
+        {% else %}
+        {% if can_members_add %}
+        <a href="/members/add{{ members_query }}" class="button-add-primary">+ إضافة بيع</a>
+        {% endif %}
+        {% if can_data_export %}
+        <a
+            href="/members/export.xlsx?team_id={{ selected_team_id }}&service_key={{ selected_service_key }}&status={{ selected_status }}&is_trial={{ selected_is_trial }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}"
+            class="button-secondary members-export-trigger"
+        >
+            تصدير إكسل
+        </a>
+        {% endif %}
+        {% if can_data_import %}
+        <a href="/data-import" class="button-secondary members-export-trigger">استيراد</a>
+        {% endif %}
+        <form method="get" action="/members" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="team_id" value="{{ selected_team_id }}">
+            <input type="hidden" name="service_key" value="{{ selected_service_key }}">
+            <input type="hidden" name="status" value="{{ selected_status }}">
+            <input type="hidden" name="is_trial" value="{{ selected_is_trial }}">
+            <input type="hidden" name="search_text" value="{{ selected_search_text }}">
+            <label class="members-sort-trigger">
+                <span>ترتيب</span>
+                <select name="sort_by" onchange="this.form.requestSubmit()">
+                    {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+{% if not edit_member and not selected_member and not add_member_page %}
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي المبيعات</span>
+        <strong>{{ total_members_count }}</strong>
+        <small>إجمالي السجلات المتاحة في هذا العرض.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>النتائج الحالية</span>
+        <strong>{{ members_total }}</strong>
+        <small>بعد تطبيق الفلاتر والبحث الحالي.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الاشتراكات النشطة</span>
+        <strong>{{ active_members_count }}</strong>
+        <small>ضمن النتائج الظاهرة في هذه الصفحة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الأشتراكات المنتهية</span>
+        <strong>{{ expired_members_count }}</strong>
+        <small>عدد الاشتراكات المنتهية ضمن النتائج الحالية.</small>
+    </article>
+</section>
+
+<section class="surface-card members-inline-filters" aria-label="البحث وفلترة المبيعات">
+    <form method="get" action="/members#members-list-card" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="text" name="search_text" value="{{ selected_search_text }}" placeholder="اسم العميل أو الإيميل أو رقم الفاتورة">
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الفريق</span>
+            <select name="team_id">
+                <option value="">كل الفرق</option>
+                {% for team in teams %}
+                <option value="{{ team.id }}" {% if selected_team_id == (team.id|string) %}selected{% endif %}>#{{ team.id }} - {{ team.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الخدمة</span>
+            <select name="service_key">
+                <option value="">كل الخدمات</option>
+                {% for service in service_options %}
+                <option value="{{ service.key }}" {% if selected_service_key == service.key %}selected{% endif %}>{{ service.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الحالة</span>
+            <select name="status">
+                <option value="">كل الحالات</option>
+                <option value="active" {% if selected_status == "active" %}selected{% endif %}>نشط</option>
+                <option value="warning" {% if selected_status == "warning" %}selected{% endif %}>قريب من الانتهاء</option>
+                <option value="expired" {% if selected_status == "expired" %}selected{% endif %}>منتهي</option>
+                <option value="unknown" {% if selected_status == "unknown" %}selected{% endif %}>غير معروف</option>
+            </select>
+        </label>
+
+        <label class="members-inline-filters__field">
+            <span>الاشتراك</span>
+            <select name="is_trial">
+                <option value="">الكل</option>
+                <option value="unpaid" {% if selected_is_trial == "unpaid" %}selected{% endif %}>غير دافع فقط</option>
+                <option value="paid" {% if selected_is_trial == "paid" %}selected{% endif %}>مدفوع فقط</option>
+            </select>
+        </label>
+
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+{% if active_filters_count %}
+<div class="members-filter-bar" aria-label="الفلاتر النشطة">
+    <div class="members-filter-chips">
+        {% if selected_team_id %}
+        <a class="members-filter-chip" href="/members?service_key={{ selected_service_key }}&status={{ selected_status }}&is_trial={{ selected_is_trial }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>
+            <span>الفريق:
+                {% for team in teams if selected_team_id == (team.id|string) %}{{ team.name }}{% endfor %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_service_key %}
+        <a class="members-filter-chip" href="/members?team_id={{ selected_team_id }}&status={{ selected_status }}&is_trial={{ selected_is_trial }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>
+            <span>الخدمة:
+                {% for service in service_options if service.key == selected_service_key %}{{ service.label }}{% endfor %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_status %}
+        <a class="members-filter-chip" href="/members?team_id={{ selected_team_id }}&service_key={{ selected_service_key }}&is_trial={{ selected_is_trial }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>
+            <span>الحالة:
+                {% if selected_status == "active" %}نشط{% elif selected_status == "warning" %}قريب من الانتهاء{% elif selected_status == "expired" %}منتهي{% else %}غير معروف{% endif %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_is_trial %}
+        <a class="members-filter-chip" href="/members?team_id={{ selected_team_id }}&service_key={{ selected_service_key }}&status={{ selected_status }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>
+            <span>الاشتراك:
+                {% if selected_is_trial == "unpaid" %}غير دافع فقط{% else %}مدفوع فقط{% endif %}
+            </span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+        {% if selected_search_text %}
+        <a class="members-filter-chip" href="/members?team_id={{ selected_team_id }}&service_key={{ selected_service_key }}&status={{ selected_status }}&is_trial={{ selected_is_trial }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>
+            <span>البحث: {{ selected_search_text }}</span>
+            <span class="members-filter-chip__remove" aria-hidden="true">&times;</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% elif edit_member %}
+<section class="overview-strip">
+    <article class="overview-card">
+        <span>السجل المحدد</span>
+        <strong>#{{ edit_member.id }}</strong>
+        <small>تحرير بيانات {{ edit_member.name }} في شاشة مخصصة.</small>
+    </article>
+    <article class="overview-card">
+        <span>الخدمة الحالية</span>
+        <strong>{{ edit_member.service_label }}</strong>
+        <small>الفريق الحالي: {{ edit_member.team_name }}</small>
+    </article>
+    <article class="overview-card">
+        <span>وضع الصفحة</span>
+        <strong>تعديل بيع</strong>
+        <small>يمكنك تحديث بيانات سجل البيع أو الاشتراك أو متابعة التجديد مباشرة.</small>
+    </article>
+    <article class="overview-card">
+        <span>تاريخ الانتهاء</span>
+        <strong>{{ edit_member.status.ends_at }}</strong>
+        <small>رقم الفاتورة الحالية: {{ edit_member.invoice_number }}</small>
+    </article>
+</section>
+{% elif add_member_page %}
+<section class="overview-strip">
+    <article class="overview-card">
+        <span>وضع الصفحة</span>
+        <strong>إضافة بيع</strong>
+        <small>نموذج كامل مخصص لإضافة سجل بيع أو اشتراك جديد بدون Modal.</small>
+    </article>
+    <article class="overview-card">
+        <span>الخدمات المتاحة</span>
+        <strong>{{ service_options|selectattr("is_active")|list|length }}</strong>
+        <small>يمكنك اختيار الخدمة أولًا ثم ربط سجل البيع بالفريق المناسب.</small>
+    </article>
+    <article class="overview-card">
+        <span>عدد الفرق</span>
+        <strong>{{ teams|length }}</strong>
+        <small>كل الفرق الحالية متاحة للاختيار مباشرة من هذه الصفحة.</small>
+    </article>
+    <article class="overview-card">
+        <span>طريقة العرض</span>
+        <strong>صفحة مستقلة</strong>
+        <small>التجربة موحدة على الجوال والديسكتوب.</small>
+    </article>
+</section>
+{% endif %}
+
+{% if edit_member %}
+<section class="member-editor" id="member-form-card">
+    <article class="surface-card member-editor__hero">
+        <div class="member-editor__hero-copy">
+            <span class="eyebrow">مساحة البيع</span>
+            <h3 class="member-editor__hero-title">تعديل سجل البيع</h3>
+            <p class="member-editor__hero-subtitle">{% if can_members_edit %}راجع البيانات الحالية، عدّل الحقول التي تحتاجها، ثم احفظ التغييرات من نفس الصفحة بطريقة أوضح وأسهل.{% else %}هذه الصفحة معروضة بوضع القراءة فقط لأن صلاحية التعديل غير متاحة لهذا الحساب.{% endif %}</p>
+        </div>
+    </article>
+
+    <div class="member-editor__layout member-editor__layout--single">
+        <form method="post" action="/members/{{ edit_member.id }}/edit{{ members_query }}" id="member-edit-form" class="member-editor__main" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارٍ حفظ التعديل..." data-original-amount="{{ edit_member.amount }}" data-original-is-trial="{{ 1 if edit_member.is_trial else 0 }}" data-original-payment-method="{{ edit_member.payment_method }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="_inline_context" value="#member-edit-form">
+            <fieldset {% if not can_members_edit %}disabled{% endif %} style="display: contents;">
+            <article class="surface-card member-editor__section" id="member-edit-customer-section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات العميل والسجل</h3>
+                        <p class="surface-card__subtitle">البيانات الأساسية للعميل ووسائل التواصل داخل سجل الاشتراك الحالي.</p>
+                    </div>
+                </div>
+                <div class="form-grid member-editor__grid">
+                    <label>
+                        <span>الاسم</span>
+                        <input type="text" name="name" value="{{ edit_member.name }}" required>
+                    </label>
+
+                    <label>
+                        <span>الإيميل</span>
+                        <input type="email" name="email" value="{{ edit_member.email }}" required>
+                    </label>
+
+                    <label>
+                        <span>طريقة التواصل</span>
+                        <select name="contact_method">
+                            {% for key, label in contact_methods %}
+                            <option value="{{ key }}" {% if edit_member.contact_method == key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                </div>
+                {% if can_members_edit %}
+                <div class="form-actions member-editor__section-actions">
+                    <button type="submit" name="submit_section" value="customer">حفظ بيانات العميل</button>
+                </div>
+                {% endif %}
+            </article>
+
+            <article class="surface-card member-editor__section" id="member-edit-subscription-section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات الاشتراك</h3>
+                        <p class="surface-card__subtitle">اختر الخدمة والفريق وتاريخ الانضمام ومدة الاشتراك كما هو معمول به حاليًا.</p>
+                    </div>
+                </div>
+                <div class="form-grid member-editor__grid">
+                    <label>
+                        <span>الخدمة</span>
+                        <select name="service_hint" data-service-filter="[name='team_id']">
+                            <option value="">كل الخدمات</option>
+                            {% for service in service_options if service.is_active %}
+                            <option value="{{ service.key }}" {% if edit_member.service_key == service.key %}selected{% elif selected_service_key == service.key %}selected{% endif %}>{{ service.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>الفريق</span>
+                        <select name="team_id">
+                            <option value="">اختر الفريق</option>
+                            <option value="__other__" {% if not edit_member.team_id %}selected{% endif %}>بدون فريق</option>
+                            {% for team in teams %}
+                            <option value="{{ team.id }}" data-service-key="{{ team.service_key }}" {% if edit_member.team_id == team.id %}selected{% endif %}>#{{ team.id }} - {{ team.name }} • {{ team.service_label }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-helper-text" data-no-team-warning hidden>اختيار "بدون فريق" يفصل سجل البيع عن أي فريق منتظم. استخدمه فقط إذا كنت تقصد ذلك فعلًا.</small>
+                    </label>
+
+                    <label class="member-editor__span-full" data-purchase-cost-field {% if edit_member.team_id %}hidden style="display: none;"{% endif %}>
+                        <span>سعر الشراء</span>
+                        <input type="number" step="0.01" min="0" name="purchase_cost" value="{% if not edit_member.team_id and edit_member.purchase_cost %}{{ edit_member.purchase_cost }}{% endif %}" placeholder="ادخل سعر شراء الخدمه" {% if edit_member.team_id %}disabled{% endif %}>
+                        <small class="form-helper-text">يظهر عند اختيار بدون فريق.</small>
+                        <small class="field-error" data-field-error-for="purchase_cost"></small>
+                    </label>
+
+                    <label data-supplier-field hidden>
+                        <span>المورد</span>
+                        <select name="supplier_id">
+                            <option value="">اختر موردا موجودا</option>
+                            <option value="__new__">مورد جديد</option>
+                            {% if edit_member.direct_supplier_id and not (supplier_options | selectattr('id', 'equalto', edit_member.direct_supplier_id) | list) %}
+                            <option value="{{ edit_member.direct_supplier_id }}" selected>{{ edit_member.direct_supplier_name }} (مؤرشف)</option>
+                            {% endif %}
+                            {% for supplier in supplier_options %}
+                            <option value="{{ supplier.id }}" {% if edit_member.direct_supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}{% if supplier.contact_summary and supplier.contact_summary != '-' %} • {{ supplier.contact_summary }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label data-supplier-new-field hidden>
+                        <span>اسم المورد الجديد</span>
+                        <input type="text" name="supplier_name" placeholder="اسم المورد الجديد">
+                        <small class="field-error" data-field-error-for="supplier_name"></small>
+                    </label>
+
+                    <label>
+                        <span>تاريخ الانضمام</span>
+                        <div class="input-with-action">
+                            <input
+                                type="date"
+                                name="joined_at"
+                                value="{{ edit_member.joined_at }}"
+                                required
+                                data-date-range="joined_at"
+                                data-date-min-years="10"
+                                data-date-max-days="0"
+                                data-date-label="تاريخ الانضمام"
+                            >
+                            <button type="button" class="button-secondary button-secondary--compact" data-fill-today="[name='joined_at']">اليوم</button>
+                        </div>
+                    </label>
+
+                    <label>
+                        <span>المدة بالأيام</span>
+                        <select name="duration_days" data-duration-mode-select>
+                            {% for value in duration_options %}
+                            <option value="{{ value }}" {% if edit_member.duration_days == value %}selected{% endif %}>{{ value }} يوم</option>
+                            {% endfor %}
+                            <option value="__custom__" {% if edit_member.duration_days not in duration_options %}selected{% endif %}>كتابه المده يدويا</option>
+                        </select>
+                    </label>
+
+                    <label data-duration-custom-field {% if edit_member.duration_days in duration_options %}hidden{% endif %}>
+                        <span>كتابه المده يدويا</span>
+                        <input type="number" min="1" step="1" name="duration_days_custom" value="{% if edit_member.duration_days not in duration_options %}{{ edit_member.duration_days }}{% endif %}" placeholder="مثال: 45">
+                    </label>
+                </div>
+                {% if can_members_edit %}
+                <div class="form-actions member-editor__section-actions">
+                    <button type="submit" name="submit_section" value="subscription">حفظ بيانات الاشتراك</button>
+                </div>
+                {% endif %}
+            </article>
+
+            <article class="surface-card member-editor__section" id="member-edit-payment-section">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">بيانات الدفع</h3>
+                        <p class="surface-card__subtitle">حدّث مبلغ الاشتراك وطريقة الدفع وحدد ما إذا كان الاشتراك غير دافع من نفس القسم.</p>
+                    </div>
+                </div>
+                <div class="form-grid member-editor__grid">
+                    <label data-trial-amount-field>
+                        <span>المبلغ</span>
+                        <input type="number" step="0.01" min="0" name="amount" value="{{ edit_member.amount if edit_member else default_price }}" required>
+                        <small class="form-helper-text">إذا كان المبلغ المسجل سابقًا خاطئًا، عدّله هنا كتصحيح مالي صريح. سيجري تحديث الإيراد المرتبط مع الاحتفاظ بسجل واضح قبل/بعد.</small>
+                        <small class="form-helper-text">هذا هو السعر الذي يُحسب على سجل البيع. إذا وُجدت تكلفة داخلية للخدمة فهي منفصلة، والفرق بين السعر والتكلفة هو أثر الربح.</small>
+                    </label>
+
+                    <label class="member-editor__field--compact">
+                        <span>طريقة الدفع</span>
+                        <select name="payment_method">
+                            {% for method in payment_methods %}
+                            <option value="{{ method }}" {% if edit_member.payment_method == method %}selected{% endif %}>{{ method }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label class="check-row member-editor__check member-editor__span-full">
+                        <input type="hidden" name="is_trial" value="0">
+                        <input type="checkbox" name="is_trial" value="1" {% if edit_member.is_trial %}checked{% endif %}>
+                        غير دافع
+                        <small class="form-helper-text">تغيير حالة غير دافع أو مدفوع من هنا سيُسجل كتصحيح مالي واضح ولن يكون تعديلًا صامتًا.</small>
+                    </label>
+                </div>
+                {% if can_members_edit %}
+                <div class="form-actions member-editor__section-actions">
+                    <button type="submit" name="submit_section" value="payment">حفظ بيانات الدفع</button>
+                </div>
+                {% endif %}
+            </article>
+
+            <div class="form-actions member-editor__form-actions">
+                <a href="/members{{ members_query }}#members-list-card" class="button-secondary" data-preserve-scroll>عودة</a>
+            </div>
+            </fieldset>
+        </form>
+
+        <aside class="member-editor__side">
+            <article class="surface-card member-editor__summary">
+                <div class="surface-card__head">
+                    <div>
+                        <h3 class="surface-card__title">ملخص السجل</h3>
+                        <p class="surface-card__subtitle">ملخص سريع لسجل البيع الحالي قبل حفظ التغييرات الجديدة.</p>
+                    </div>
+                </div>
+                <div class="entity-summary">
+                    <div>
+                        <span>السجل المحدد</span>
+                        <strong>#{{ edit_member.id }} • {{ edit_member.name }}</strong>
+                    </div>
+                    <div>
+                        <span>الخدمة الحالية</span>
+                        <strong>{{ edit_member.service_label }}</strong>
+                    </div>
+                    <div>
+                        <span>تاريخ الانتهاء</span>
+                        <strong>{{ edit_member.status.ends_at }}</strong>
+                    </div>
+                </div>
+                <div class="details-grid details-grid--cards member-editor__details">
+                    <div><span>الفريق</span><strong>{{ edit_member.team_name }}</strong></div>
+                    <div><span>المورد</span><strong>{{ edit_member.effective_supplier_name or 'غير محدد' }}</strong></div>
+                    <div><span>الفاتورة الحالية</span><strong>{{ edit_member.invoice_number }}</strong></div>
+                    <div><span>تاريخ الانضمام</span><strong>{{ edit_member.joined_at|date_only }}</strong></div>
+                    <div><span>طريقة الدفع</span><strong>{{ edit_member.payment_method }}</strong></div>
+                </div>
+            </article>
+
+        </aside>
+    </div>
+</section>
+{% elif selected_member %}
+{% set customer = selected_member_customer %}
+{% set show_email_panel = true %}
+{% set detail_return_to = '/members' ~ members_query ~ '&selected_member_id=' ~ selected_member.id ~ '#member-custom-email-card' %}
+{% set detail_context_url = detail_context_url|default('/members' ~ members_query ~ '&selected_member_id=' ~ selected_member.id ~ '#selected-member-card') %}
+{% include "_customer_details.html" %}
+{% elif add_member_page %}
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="member-form-card">
+            <div class="surface-card__head">
+                <div>
+                    <h3 class="surface-card__title">إضافة بيع جديد</h3>
+                    <p class="surface-card__subtitle">نموذج موحد لإضافة سجل بيع أو اشتراك وربطه بالخدمة والفريق المناسبين من صفحة كاملة واضحة.</p>
+                </div>
+                <a href="/members{{ members_query }}#members-list-card" class="surface-card__link">العودة إلى المبيعات</a>
+            </div>
+
+            <form method="post" action="/members/add" class="form-grid member-add-form" data-member-add-form data-customer-group-check-url="/members/name-group-check" data-customer-group-confirm="هذا العميل لديه اشتراكات مسجلة مسبقًا في النظام، وسيتم إضافة هذا الاشتراك إلى اشتراكاته الحالية" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ إضافة البيع..." novalidate>
+                <input type="hidden" name="return_to" value="/members/add{{ members_query }}">
+                <div class="form-alert form-alert--error" data-form-error hidden>يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح.</div>
+                <label>
+                    <span>الخدمة <em class="required-mark" aria-hidden="true">*</em></span>
+                    <select name="service_hint" data-service-filter="[name='team_id']" required>
+                        <option value="">اختر الخدمة</option>
+                        {% for service in service_options if service.is_active %}
+                        <option value="{{ service.key }}" {% if selected_service_key == service.key %}selected{% endif %}>{{ service.label }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="field-error" data-field-error-for="service_hint"></small>
+                </label>
+
+                <label>
+                    <span>الفريق <em class="required-mark" aria-hidden="true">*</em></span>
+                    <select name="team_id" required>
+                        <option value="">اختر الفريق</option>
+                        <option value="__other__">بدون فريق</option>
+                        {% for team in teams %}
+                        <option value="{{ team.id }}" data-service-key="{{ team.service_key }}">#{{ team.id }} - {{ team.name }} • {{ team.service_label }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="field-error" data-field-error-for="team_id"></small>
+                    <small class="form-helper-text" data-no-team-warning hidden>اختيار "بدون فريق" يعني أن سجل البيع سيُحفظ خارج أي فريق. استخدمه فقط إذا كان هذا مقصودًا.</small>
+                </label>
+
+                <label class="member-editor__span-full" data-purchase-cost-field hidden>
+                    <span>سعر الشراء</span>
+                    <input type="number" step="0.01" min="0" name="purchase_cost" placeholder="أدخل سعر الشراء">
+                    <small class="form-helper-text">يظهر هذا الحقل فقط عند اختيار بدون فريق</small>
+                    <small class="field-error" data-field-error-for="purchase_cost"></small>
+                </label>
+
+                <label data-supplier-field hidden>
+                    <span>اختر المورد</span>
+                    <select name="supplier_id">
+                        <option value="">اختر موردًا موجودًا</option>
+                        <option value="__new__">إضافة مورد جديد</option>
+                        {% for supplier in supplier_options %}
+                        <option value="{{ supplier.id }}">{{ supplier.name }}{% if supplier.contact_summary and supplier.contact_summary != '-' %} • {{ supplier.contact_summary }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="form-helper-text">اختر موردًا محفوظًا، أو اختر "إضافة مورد جديد" لإدخال اسم جديد.</small>
+                    <small class="field-error" data-field-error-for="supplier_id"></small>
+                </label>
+
+                <label data-supplier-new-field hidden>
+                    <span>أدخل اسم المورد الجديد</span>
+                    <input type="text" name="supplier_name" placeholder="اسم المورد الجديد">
+                    <small class="field-error" data-field-error-for="supplier_name"></small>
+                </label>
+
+                <label>
+                    <span>الاسم <em class="required-mark" aria-hidden="true">*</em></span>
+                    <input type="text" name="name" required>
+                    <small class="field-error" data-field-error-for="name"></small>
+                </label>
+
+                <label>
+                    <span>الإيميل <em class="required-mark" aria-hidden="true">*</em></span>
+                    <input type="email" name="email" required>
+                    <small class="field-error" data-field-error-for="email"></small>
+                </label>
+
+                <label>
+                    <span>تاريخ الانضمام <em class="required-mark" aria-hidden="true">*</em></span>
+                    <div class="input-with-action">
+                        <input
+                            type="date"
+                            name="joined_at"
+                            required
+                            data-date-range="joined_at"
+                            data-date-min-years="10"
+                            data-date-max-days="0"
+                            data-date-label="تاريخ الانضمام"
+                        >
+                        <button type="button" class="button-secondary button-secondary--compact" data-fill-today="[name='joined_at']">اليوم</button>
+                    </div>
+                    <small class="field-error" data-field-error-for="joined_at"></small>
+                </label>
+
+                <label class="member-add-form__duration">
+                    <span>المدة بالأيام <em class="required-mark" aria-hidden="true">*</em></span>
+                    <input type="hidden" name="duration_days" value="30" data-duration-hidden>
+                    <input type="number" min="1" step="1" name="duration_days_custom" value="30" placeholder="مثال: 45" required data-duration-input>
+                    <div class="preset-grid preset-grid--days">
+                        <button type="button" class="button-secondary button-secondary--compact" data-duration-value="30">30 يوم</button>
+                        <button type="button" class="button-secondary button-secondary--compact" data-duration-value="60">60 يوم</button>
+                        <button type="button" class="button-secondary button-secondary--compact" data-duration-value="90">90 يوم</button>
+                    </div>
+                    <small class="field-error" data-field-error-for="duration_days_custom"></small>
+                </label>
+
+                <label data-trial-amount-field>
+                    <span>المبلغ <em class="required-mark" aria-hidden="true">*</em></span>
+                    <input type="number" step="0.01" name="amount" value="{{ default_price }}" required>
+                    <small class="form-helper-text">هذا هو السعر الذي سيدفعه العميل في هذا السجل. إذا كانت هناك تكلفة داخلية للخدمة فهي تخصم بشكل منفصل، والربح التقريبي = سعر البيع - التكلفة الداخلية.</small>
+                    <small class="field-error" data-field-error-for="amount"></small>
+                </label>
+
+                <label>
+                    <span>طريقة الدفع</span>
+                    <select name="payment_method">
+                        {% for method in payment_methods %}
+                        <option value="{{ method }}">{{ method }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>
+                    <span>طريقة التواصل</span>
+                    <select name="contact_method">
+                        {% for key, label in contact_methods %}
+                        <option value="{{ key }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label class="check-row">
+                    <input type="checkbox" name="is_trial">
+                    غير دافع
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit">إضافة البيع</button>
+                </div>
+            </form>
+        </article>
+    </div>
+</section>
+{% else %}
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="members-list-card">
+            <div class="surface-card__head surface-card__head--sticky">
+                <div>
+                    <h3 class="surface-card__title">قائمة المبيعات</h3>
+                    <p class="surface-card__subtitle">كل عنصر هنا يمثل سجل بيع أو اشتراك خام مع وصول سريع لتفاصيل العميل والفاتورة.</p>
+                </div>
+                <span class="surface-card__link">النتائج: {{ members_total }}</span>
+            </div>
+
+            <div class="members-list">
+                {% for member in members %}
+                <article class="member-card">
+                    <div class="member-card__identity">
+                        <div class="member-card__identity-copy">
+                            <div class="member-card__title-row">
+                                <details class="actions-menu member-card__menu" style="z-index: 20;">
+                                    <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                                    <div class="actions-menu__panel">
+                                        {% if can_customers_view %}
+                                        <a class="button-secondary" href="/members?selected_member_id={{ member.id }}{{ members_query|replace('?', '&') }}">عرض تفاصيل العميل</a>
+                                        {% endif %}
+                                        {% if can_members_edit %}
+                                        <a class="button-secondary" href="/members/{{ member.id }}/edit{{ members_query }}">تعديل البيع</a>
+                                        {% endif %}
+                                        {% if can_members_renew %}
+                                        <a class="button-secondary" href="/members/{{ member.id }}/renew{{ members_query }}">تجديد</a>
+                                        {% endif %}
+                                        {% if member.invoice_modal %}
+                                        <button
+                                            type="button"
+                                            class="button-secondary"
+                                            data-open-invoice-modal="1"
+                                            data-invoice-number="{{ member.invoice_modal.invoice_number }}"
+                                            data-customer-name="{{ member.invoice_modal.customer_name }}"
+                                            data-service-label="{{ member.invoice_modal.service_label }}"
+                                            data-team-name="{{ member.invoice_modal.team_name }}"
+                                            data-amount-label="{{ member.invoice_modal.amount_label }}"
+                                            data-payment-method="{{ member.invoice_modal.payment_method }}"
+                                            data-payment-status-label="{{ member.invoice_modal.payment_status_label }}"
+                                            data-created-at="{{ member.invoice_modal.created_at_label }}"
+                                            data-issued-at="{{ member.invoice_modal.created_at_label }}"
+                                            data-joined-at="{{ member.invoice_modal.joined_at_label }}"
+                                            data-ends-at="{{ member.invoice_modal.ends_at_label }}"
+                                            data-status-label="{{ member.invoice_modal.member_status_label }}"
+                                            data-invoice-kind-label="{{ member.invoice_modal.invoice_kind_label }}"
+                                            data-cost-details-label="{{ member.invoice_modal.cost_details_label }}"
+                                            data-cost-details-value="{{ member.invoice_modal.cost_details_value }}"
+                                            data-file-url="{{ member.invoice_modal.file_url }}"
+                                        >تفاصيل الفاتورة</button>
+                                        {% else %}
+                                        <button
+                                            type="button"
+                                            class="button-secondary"
+                                            disabled
+                                            title="لا توجد بيانات فاتورة محفوظة لهذا السجل"
+                                        >تفاصيل الفاتورة</button>
+                                        {% endif %}
+                                        {% if can_members_delete %}
+                                        <form method="post" action="/members/{{ member.id }}/delete" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف سجل البيع" data-confirm-text="سيُنقل سجل البيع إلى سلة المحذوفات ويمكن استعادته لاحقًا، لكن الحذف قد يربك المتابعة والفواتير إن كان السجل ما زال مطلوبًا. احذف فقط إذا كان السجل غير مطلوب فعليًا. هل تريد المتابعة؟" data-loading-text="جارِ حذف السجل...">
+                                            <input type="hidden" name="return_to" value="/members{{ members_query }}#members-list-card">
+                                            <button type="submit" class="button-danger">حذف</button>
+                                        </form>
+                                        {% set cancel_purchase_cost = member.effective_purchase_cost|default(member.purchase_cost|default(0))|float %}
+                                        <form
+                                            method="post"
+                                            action="/members/{{ member.id }}/cancel"
+                                            class="inline-form"
+                                            data-preserve-scroll
+                                            data-live-page-submit="1"
+                                            data-confirm-title="إلغاء الاشتراك"
+                                            data-confirm-text="{% if cancel_purchase_cost > 0 %}هذا البيع لديه سعر شراء. اختر هل تريد إلغاء البيع مع استرجاع سعر الشراء في الحسابات، أو إلغاء البيع فقط بدون استرجاع سعر الشراء.{% else %}سيتم إلغاء هذا الاشتراك وعكس أثر البيع مع حفظ أثر العملية في سجل النشاط. هل تريد المتابعة؟{% endif %}"
+                                            {% if cancel_purchase_cost > 0 %}
+                                            data-confirm-submit-label="إلغاء بدون استرجاع سعر الشراء"
+                                            data-confirm-submit-field="purchase_refund_mode"
+                                            data-confirm-submit-value="without_purchase_refund"
+                                            data-confirm-alt-submit-label="إلغاء مع استرجاع سعر الشراء"
+                                            data-confirm-alt-submit-field="purchase_refund_mode"
+                                            data-confirm-alt-submit-value="with_purchase_refund"
+                                            {% endif %}
+                                            data-loading-text="جارٍ إلغاء الاشتراك..."
+                                        >
+                                            <input type="hidden" name="return_to" value="/members{{ members_query }}#members-list-card">
+                                            <input type="hidden" name="purchase_refund_mode" value="without_purchase_refund">
+                                            <button type="submit" class="button-danger">إلغاء الاشتراك</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                                <strong class="member-card__name" title="{{ member.name }}">{{ member.name|replace('غير دافع - ', '') }}</strong>
+                                <span class="member-card__id">#{{ member.id }}</span>
+                            </div>
+                            <span class="member-card__email" title="{{ member.email }}">{{ member.email }}</span>
+                            <span class="member-card__section-note" title="{{ member.contact_label }}">طريقة التواصل: {{ member.contact_label }}</span>
+                            <div class="member-card__meta-pills">
+                                {% if member.is_trial %}
+                                <span class="member-card__pill member-card__pill--unpaid">غير دافع</span>
+                                {% endif %}
+                                {% if member.entry_badge_label %}
+                                <span class="member-card__pill member-card__pill--info">{{ member.entry_badge_label }}</span>
+                                {% endif %}
+                                {% if (member.amount or 0) > 0 %}
+                                <span class="member-card__pill member-card__pill--money">{{ member.amount|money }}</span>
+                                {% endif %}
+                                <span class="member-card__pill">{{ member.payment_method }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">معلومات الخدمة</span>
+                        {% if member.team_id %}
+                        <strong class="member-card__section-value" title="{{ member.team_name }}">{{ member.team_name }}</strong>
+                        {% else %}
+                        <strong class="member-card__section-value" title="{{ member.purchase_cost_source_label }}">سعر الشراء: {{ member.effective_purchase_cost|money }}</strong>
+                        {% endif %}
+                        <span class="member-card__section-meta" title="{{ member.service_label }}">{{ member.service_label }}</span>
+                        <span class="member-card__section-note" title="{{ member.effective_supplier_name or '-' }}">المورد: {{ member.effective_supplier_name or '-' }}</span>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">آخر فاتورة</span>
+                        <strong class="member-card__section-value member-card__section-value--mono" title="{{ member.invoice_number }}">{{ member.invoice_number_short }}</strong>
+                        <span class="member-card__section-meta">{{ member.activity_date_label }}</span>
+                    </div>
+
+                    <div class="member-card__section member-card__section--status">
+                        <span class="member-card__section-label">الحالة والانتهاء</span>
+                        <span class="pill pill--{{ member.status.class_name }}">{{ member.status.label }}</span>
+                        <span class="member-card__section-meta">{{ member.status.ends_at }}</span>
+                    </div>
+                </article>
+                {% else %}
+                <div class="members-list__empty">
+                    <span class="members-list__empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <strong>لا توجد نتائج مطابقة</strong>
+                    <span>تأكد من إعدادات الفلاتر أعلاه.</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="pagination mt-6">
+                <span>الصفحة {{ members_page }} من {{ members_pages }}</span>
+                <div class="page-links">
+                    {% for page_no in members_links %}
+                    <a class="page-link {% if page_no == members_page %}active{% endif %}" href="/members?page={{ page_no }}&team_id={{ selected_team_id }}&service_key={{ selected_service_key }}&status={{ selected_status }}&is_trial={{ selected_is_trial }}&search_text={{ selected_search_text }}&sort_by={{ selected_sort_by }}#members-list-card" data-preserve-scroll data-live-page>{{ page_no }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+{% endif %}
+</div>
+<dialog class="app-dialog app-dialog--confirm" id="customer-group-confirm-dialog">
+    <article class="surface-card surface-card--modal surface-card--confirm customer-group-confirm-card">
+        <div class="surface-card__head">
+            <div>
+                <h3 class="surface-card__title">تأكيد إضافة الاشتراك</h3>
+                <p class="surface-card__subtitle">هذا العميل لديه اشتراكات مسبقة، هل تريد إضافة هذا الاشتراك إلى حسابه؟</p>
+            </div>
+            <button type="button" class="dialog-close-button" data-close-dialog aria-label="إغلاق">&times;</button>
+        </div>
+        <div class="details-grid details-grid--cards member-editor__details member-editor__details--full member-modal-details">
+            <div><span>عدد الاشتراكات السابقة</span><strong data-customer-group-count>0</strong></div>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="button-secondary" data-close-dialog>إلغاء</button>
+            <button type="button" id="customer-group-confirm-submit">متابعة الإضافة</button>
+        </div>
+    </article>
+</dialog>
+{% include "_invoice_detail_modal.html" %}
+<script>
+(function () {
+    function formatMoney(value) {
+        var amount = Number(value || 0);
+        if (!Number.isFinite(amount)) amount = 0;
+        return amount.toLocaleString('ar-EG') + ' ' + (document.documentElement.getAttribute('data-currency') || 'YER');
+    }
+
+    function formatDateParts(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, "0");
+        var day = String(date.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+    }
+
+    function wireRenewalCalculator(form) {
+        var startInput = form.querySelector('input[name="renewal_start_at"]');
+        var daysInput = form.querySelector('[data-renewal-days-input]');
+        var previewInput = form.querySelector('[data-renewal-end-preview]');
+        if (!startInput || !daysInput || !previewInput) return;
+
+        function updatePreview() {
+            var rawDate = (startInput.value || "").trim();
+            var rawDays = Number(daysInput.value || 0);
+            if (!rawDate || !Number.isFinite(rawDays) || rawDays <= 0) {
+                previewInput.value = "";
+                return;
+            }
+
+            var startDate = new Date(rawDate + "T00:00:00");
+            if (Number.isNaN(startDate.getTime())) {
+                previewInput.value = "";
+                return;
+            }
+
+            startDate.setDate(startDate.getDate() + rawDays);
+            previewInput.value = formatDateParts(startDate);
+        }
+
+        startInput.addEventListener("input", updatePreview);
+        daysInput.addEventListener("input", updatePreview);
+        updatePreview();
+    }
+
+    function wireRenewalModeToggle(form) {
+        var modeInput = form.querySelector('select[name="renew_amount_mode"]');
+        var amountField = form.querySelector('[data-renewal-custom-amount-field]');
+        var amountInput = form.querySelector('input[name="renewal_amount"]');
+        var paymentField = form.querySelector('[data-renewal-payment-method-field]');
+        var paymentInput = form.querySelector('select[name="renewal_payment_method"]');
+        if (!modeInput || !amountField || !amountInput || !paymentField || !paymentInput) return;
+
+        function updatePreview() {
+            var useCustomAmount = (modeInput.value || "same") === "custom";
+            amountField.hidden = !useCustomAmount;
+            amountField.style.display = useCustomAmount ? "grid" : "none";
+            amountInput.disabled = !useCustomAmount;
+            paymentField.hidden = !useCustomAmount;
+            paymentField.style.display = useCustomAmount ? "grid" : "none";
+            paymentInput.disabled = !useCustomAmount;
+        }
+
+        modeInput.addEventListener("change", updatePreview);
+        updatePreview();
+    }
+
+    function wireNoTeamWarning(form) {
+        var teamSelect = form.querySelector('select[name="team_id"]');
+        var warningNode = form.querySelector('[data-no-team-warning]');
+        if (!teamSelect || !warningNode) return;
+
+        function syncState() {
+            var noTeam = teamSelect.value === "__other__";
+            warningNode.hidden = !noTeam;
+        }
+
+        teamSelect.addEventListener("change", syncState);
+        syncState();
+    }
+
+    function wirePurchaseCostToggle(form) {
+        var teamSelect = form.querySelector('select[name="team_id"]');
+        var purchaseCostField = form.querySelector('[data-purchase-cost-field]');
+        var purchaseCostInput = form.querySelector('input[name="purchase_cost"]');
+        var supplierFields = form.querySelectorAll('[data-supplier-field]');
+        var supplierNewField = form.querySelector('[data-supplier-new-field]');
+        var supplierSelect = form.querySelector('select[name="supplier_id"]');
+        var supplierNameInput = form.querySelector('input[name="supplier_name"]');
+        if (!teamSelect || (!purchaseCostField && !supplierFields.length)) return;
+        var noTeamValue = "__other__";
+        var newSupplierValue = "__new__";
+
+        function syncState() {
+            var showPurchaseCost = teamSelect.value === noTeamValue;
+            var showNewSupplierInput = showPurchaseCost && supplierSelect && supplierSelect.value === newSupplierValue;
+            if (purchaseCostField) {
+                purchaseCostField.hidden = !showPurchaseCost;
+                purchaseCostField.style.display = showPurchaseCost ? "grid" : "none";
+            }
+            supplierFields.forEach(function (field) {
+                field.hidden = !showPurchaseCost;
+                field.style.display = showPurchaseCost ? "grid" : "none";
+            });
+            if (supplierNewField) {
+                supplierNewField.hidden = !showNewSupplierInput;
+                supplierNewField.style.display = showNewSupplierInput ? "grid" : "none";
+            }
+            if (purchaseCostInput) {
+                purchaseCostInput.disabled = !showPurchaseCost;
+                purchaseCostInput.required = showPurchaseCost;
+                if (!showPurchaseCost) {
+                    purchaseCostInput.value = "";
+                    purchaseCostInput.setCustomValidity("");
+                    purchaseCostInput.classList.remove("is-invalid");
+                }
+            }
+            if (supplierNameInput) {
+                supplierNameInput.disabled = !showNewSupplierInput;
+                supplierNameInput.required = !!showNewSupplierInput;
+                if (!showNewSupplierInput) {
+                    supplierNameInput.value = "";
+                    supplierNameInput.setCustomValidity("");
+                    supplierNameInput.classList.remove("is-invalid");
+                }
+            }
+            if (supplierSelect) {
+                supplierSelect.disabled = !showPurchaseCost;
+                supplierSelect.required = showPurchaseCost;
+                if (!showPurchaseCost) {
+                    supplierSelect.setCustomValidity("");
+                    supplierSelect.classList.remove("is-invalid");
+                }
+            }
+            if (!showPurchaseCost) {
+                if (supplierSelect) supplierSelect.value = "";
+            }
+            if (supplierSelect && supplierSelect.value === newSupplierValue && !showNewSupplierInput) {
+                supplierSelect.value = "";
+            }
+        }
+
+        teamSelect.addEventListener("change", syncState);
+        if (supplierSelect) {
+            supplierSelect.addEventListener("change", syncState);
+        }
+        syncState();
+    }
+
+    function wireServiceTeamFilter(serviceSelect) {
+        var targetSelector = serviceSelect.getAttribute("data-service-filter");
+        if (!targetSelector) return;
+        var form = serviceSelect.closest("form") || document;
+        var teamSelect = form.querySelector(targetSelector);
+        if (!teamSelect) return;
+        var allOption = teamSelect.querySelector('option[value=""]');
+
+        function optionService(option) {
+            return (option.getAttribute("data-service-key") || "").trim();
+        }
+
+        function syncState() {
+            var selectedService = (serviceSelect.value || "").trim();
+            var selectedOption = teamSelect.options[teamSelect.selectedIndex];
+            var selectedOptionHidden = false;
+
+            Array.prototype.forEach.call(teamSelect.options, function (option) {
+                var value = (option.value || "").trim();
+                var serviceKey = optionService(option);
+                var keepVisible = !selectedService || value === "" || value === "__other__" || serviceKey === selectedService;
+                option.hidden = !keepVisible;
+                option.disabled = !keepVisible;
+                if (option === selectedOption && !keepVisible) {
+                    selectedOptionHidden = true;
+                }
+            });
+
+            if (selectedOptionHidden) {
+                teamSelect.value = allOption ? "" : "__other__";
+                teamSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        }
+
+        serviceSelect.addEventListener("change", syncState);
+        syncState();
+    }
+
+    function wireCustomerGroupNotice(form) {
+        var nameInput = form.querySelector('input[name="name"]');
+        var checkUrl = form.getAttribute('data-customer-group-check-url');
+        var confirmDialog = document.getElementById('customer-group-confirm-dialog');
+        var confirmCount = document.querySelector('[data-customer-group-count]');
+        var confirmSubmit = document.getElementById('customer-group-confirm-submit');
+        if (!nameInput || !checkUrl || !confirmDialog || !confirmCount || !confirmSubmit) return;
+
+        var debounceTimer = null;
+        var latestRequestKey = "";
+        var latestMatch = { exists: false, normalized_name: "" };
+        var pendingSubmitter = null;
+
+        function normalizeName(value) {
+            return (value || "").trim().toLowerCase();
+        }
+
+        function hideNotice() {
+            latestMatch = { exists: false, normalized_name: "" };
+        }
+
+        function renderNotice(payload) {
+            if (!payload || !payload.exists) {
+                hideNotice();
+                return false;
+            }
+            latestMatch = payload;
+            return true;
+        }
+
+        function checkName() {
+            var rawName = (nameInput.value || "").trim();
+            var requestKey = normalizeName(rawName);
+            latestRequestKey = requestKey;
+            if (requestKey.length < 2) {
+                hideNotice();
+                return Promise.resolve(false);
+            }
+            return fetch(checkUrl + "?name=" + encodeURIComponent(rawName), {
+                headers: { "X-Requested-With": "fetch" }
+            })
+                .then(function (response) {
+                    if (!response.ok) return null;
+                    return response.json();
+                })
+                .then(function (payload) {
+                    if (latestRequestKey !== requestKey || normalizeName(nameInput.value) !== requestKey) {
+                        return false;
+                    }
+                    return renderNotice(payload);
+                })
+                .catch(function () {
+                    if (normalizeName(nameInput.value) === requestKey) {
+                        hideNotice();
+                    }
+                    return false;
+                });
+        }
+
+        nameInput.addEventListener("input", function () {
+            form.removeAttribute("data-customer-group-confirmed-for");
+            if (debounceTimer) clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(checkName, 250);
+        });
+        nameInput.addEventListener("blur", function () {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            checkName();
+        });
+        form.addEventListener("submit", function (event) {
+            if (form.getAttribute("data-customer-group-bypass") === "1") {
+                form.removeAttribute("data-customer-group-bypass");
+                return;
+            }
+            if (window.PanelUI && typeof window.PanelUI.validateMemberAddForm === "function" && !window.PanelUI.validateMemberAddForm(form)) {
+                return;
+            }
+            if (debounceTimer) clearTimeout(debounceTimer);
+            var submitter = event.submitter || null;
+            var normalizedName = normalizeName(nameInput.value);
+            var confirmedFor = form.getAttribute("data-customer-group-confirmed-for") || "";
+            var hasConfirmedMatch = !!latestMatch.exists && latestMatch.normalized_name === normalizedName;
+            if (!hasConfirmedMatch || confirmedFor === normalizedName) {
+                return;
+            }
+            event.preventDefault();
+            pendingSubmitter = submitter;
+            confirmCount.textContent = String(latestMatch.subscriptions_count || 0);
+            confirmSubmit.onclick = function () {
+                form.setAttribute("data-customer-group-confirmed-for", normalizedName);
+                form.setAttribute("data-customer-group-bypass", "1");
+                window.PanelUI.closeDialog(confirmDialog);
+                if (pendingSubmitter && typeof form.requestSubmit === "function") {
+                    form.requestSubmit(pendingSubmitter);
+                } else {
+                    form.submit();
+                }
+                pendingSubmitter = null;
+            };
+            window.PanelUI.openDialogById("customer-group-confirm-dialog");
+        });
+        checkName();
+    }
+
+    function wireInlinePanels(scope) {
+        (scope || document).querySelectorAll('[data-inline-panel-toggle]').forEach(function (button) {
+            if (button.dataset.inlinePanelBound === "1") return;
+            button.dataset.inlinePanelBound = "1";
+            button.addEventListener('click', function () {
+                var panelId = button.getAttribute('data-inline-panel-toggle');
+                var panel = document.getElementById(panelId);
+                if (!panel) return;
+                var nextExpanded = panel.hidden;
+                panel.hidden = !nextExpanded;
+                button.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+            });
+        });
+    }
+
+    function wireMemberEditFinancialConfirmation(form) {
+        var amountInput = form.querySelector('input[name="amount"]');
+        var trialInput = form.querySelector('input[name="is_trial"][type="checkbox"]');
+        var paymentInput = form.querySelector('select[name="payment_method"]');
+        if (!amountInput || !trialInput || !paymentInput) return;
+
+        function getState() {
+            var originalAmount = Number(form.getAttribute("data-original-amount") || 0);
+            var currentAmount = Number(amountInput.value || 0);
+            if (!Number.isFinite(originalAmount)) originalAmount = 0;
+            if (!Number.isFinite(currentAmount)) currentAmount = 0;
+            var originalTrial = form.getAttribute("data-original-is-trial") === "1";
+            var originalPayment = form.getAttribute("data-original-payment-method") || "";
+            var financialChanged =
+                Math.abs(currentAmount - originalAmount) > 0.0001 ||
+                trialInput.checked !== originalTrial ||
+                paymentInput.value !== originalPayment;
+            var teamSelect = form.querySelector('select[name="team_id"]');
+            var noTeam = teamSelect && teamSelect.value === "__other__";
+            return { financialChanged: financialChanged, noTeam: !!noTeam };
+        }
+
+        form.addEventListener("submit", function (event) {
+            var submitter = event.submitter || null;
+            var section = submitter ? (submitter.value || "") : "";
+            var state = getState();
+            form.removeAttribute("data-confirm-title");
+            form.removeAttribute("data-confirm-text");
+
+            if (section === "payment" && state.financialChanged) {
+                form.setAttribute("data-confirm-title", "تأكيد تصحيح مالي");
+                form.setAttribute("data-confirm-text", "هذا الحفظ سيعدل بيانات مالية تاريخية كتصحيح واضح، وسيتم تحديث قيمة الإيراد المرتبط وتسجيل الفرق والمستخدم والتوقيت في سجل النشاط. استخدمه فقط لتصحيح إدخال مالي خاطئ. هل تريد المتابعة؟");
+                return;
+            }
+
+            if (section === "subscription" && state.noTeam) {
+                form.setAttribute("data-confirm-title", "تأكيد حفظ البيع بدون فريق");
+                form.setAttribute("data-confirm-text", "سيتم حفظ سجل البيع بدون ربطه بأي فريق. هذا قد يصعّب المتابعة اليومية إذا لم يكن مقصودًا. هل تريد المتابعة؟");
+            }
+        }, true);
+    }
+
+    function wireTrialAmountToggle(form) {
+        var trialInput = form.querySelector('input[name="is_trial"][type="checkbox"]');
+        var amountField = form.querySelector('[data-trial-amount-field]');
+        var amountInput = amountField ? amountField.querySelector('input[name="amount"]') : null;
+        if (!trialInput || !amountField || !amountInput) return;
+
+        function syncState() {
+            amountField.hidden = false;
+            amountField.style.display = "grid";
+            amountInput.required = true;
+            amountInput.setCustomValidity("");
+            amountInput.classList.remove("is-invalid");
+        }
+
+        trialInput.addEventListener("change", syncState);
+        syncState();
+    }
+
+    function wireEditDurationToggle(form) {
+        var modeSelect = form.querySelector('[data-duration-mode-select]');
+        var customField = form.querySelector('[data-duration-custom-field]');
+        var customInput = form.querySelector('input[name="duration_days_custom"]');
+        if (!modeSelect || !customField || !customInput) return;
+
+        function syncState() {
+            var useCustom = modeSelect.value === "__custom__";
+            customField.hidden = !useCustom;
+            customField.style.display = useCustom ? "grid" : "none";
+            customInput.disabled = !useCustom;
+            customInput.required = useCustom;
+            if (!useCustom) {
+                customInput.value = "";
+                customInput.setCustomValidity("");
+                customInput.classList.remove("is-invalid");
+            }
+        }
+
+        modeSelect.addEventListener("change", syncState);
+        syncState();
+    }
+
+    document.querySelectorAll("[data-renewal-calculator]").forEach(wireRenewalCalculator);
+    document.querySelectorAll("#member-renew-card form").forEach(wireRenewalModeToggle);
+    document.querySelectorAll("[data-service-filter]").forEach(wireServiceTeamFilter);
+    document.querySelectorAll("form#member-edit-form, form[data-member-add-form]").forEach(wireNoTeamWarning);
+    document.querySelectorAll("form#member-edit-form, form[data-member-add-form]").forEach(wirePurchaseCostToggle);
+    document.querySelectorAll("form#member-edit-form, form[data-member-add-form]").forEach(wireTrialAmountToggle);
+    document.querySelectorAll("form[data-member-add-form]").forEach(wireCustomerGroupNotice);
+    document.querySelectorAll("form#member-edit-form").forEach(wireEditDurationToggle);
+    document.querySelectorAll("form#member-edit-form").forEach(wireMemberEditFinancialConfirmation);
+    wireInlinePanels(document);
+})();
+</script>
+{% endblock %}

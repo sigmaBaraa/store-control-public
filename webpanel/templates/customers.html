@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="members-page">
+{% set can_member_message_send = has_permission('member_message_send') %}
+{% set can_customers_edit = has_permission('customers_edit') %}
+{% set can_customers_delete = has_permission('customers_delete') %}
+{% set can_members_edit = has_permission('members_edit') %}
+{% set total_services = customers | map(attribute='services_count') | sum if customers else 0 %}
+<section class="workspace-header{% if not edit_customer %} workspace-header--members{% endif %}">
+    <div class="workspace-header__meta">
+        <span class="eyebrow">{% if edit_customer %}إدارة العملاء{% else %}العملاء{% endif %}</span>
+        {% if edit_customer %}
+        <h2 class="workspace-header__title">تعديل العميل</h2>
+        <p class="workspace-header__subtitle">تحديث هوية العميل على مستوى الملف الكامل مع الحفاظ على الربط التاريخي لكل الاشتراكات والفواتير.</p>
+        {% else %}
+        <h2 class="workspace-header__title">العملاء</h2>
+        <p class="workspace-header__subtitle">قائمة مجمعة للعملاء بدل السجلات الخام، مع مؤشرات الربح والخدمات وآخر نشاط لكل عميل.</p>
+        {% endif %}
+    </div>
+    <div class="workspace-header__actions">
+        {% if edit_customer %}
+        {% if detail_context_return_to %}
+        <a href="{{ detail_context_return_to }}" class="button-secondary" data-preserve-scroll>العودة للسياق السابق</a>
+        {% endif %}
+        <a href="/customers{{ customers_query }}#customers-list-card" class="button-secondary" data-preserve-scroll>العودة إلى العملاء</a>
+        {% else %}
+        {% if can_member_message_send %}
+        <button type="button" class="button-secondary" data-open-dialog="customers-bulk-email-dialog">رسالة جماعية</button>
+        {% endif %}
+        <form method="get" action="/customers" class="inline-form" data-preserve-scroll data-live-page-submit="1" style="display:inline-flex;align-items:center;gap:10px;">
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="search_text" value="{{ selected_customer_search_text }}">
+            <label class="members-sort-trigger">
+                <span>ترتيب</span>
+                <select name="sort_by" onchange="this.form.requestSubmit()">
+                    {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if selected_sort_by == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+{% if not edit_customer and not selected_customer %}
+<section class="members-summary-strip">
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي العملاء</span>
+        <strong>{{ customers_total }}</strong>
+        <small>عدد الملفات النشطة في صفحة العملاء.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>الخدمات المرتبطة</span>
+        <strong>{{ total_services }}</strong>
+        <small>إجمالي عدد الخدمات الظاهرة ضمن النتائج الحالية.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>إجمالي الربح الظاهر</span>
+        <strong>{{ customers | map(attribute='total_profit') | sum | money if customers else (0|money) }}</strong>
+        <small>مجموع الربح المحسوب من الاشتراكات المعروضة.</small>
+    </article>
+    <article class="overview-card overview-card--compact">
+        <span>النتائج الحالية</span>
+        <strong>{{ customers|length }}</strong>
+        <small>عدد العملاء ضمن الصفحة الحالية بعد الفرز والبحث.</small>
+    </article>
+</section>
+
+{% if bulk_email_job %}
+<section class="surface-card customers-bulk-email-result customers-bulk-email-result--{{ bulk_email_job.tone }}" id="customers-bulk-email-result" data-bulk-email-job="{{ bulk_email_job.token }}">
+    <div class="surface-card__head surface-card__head--compact">
+        <div>
+            <h3 class="surface-card__title">نتيجة البريد الجماعي</h3>
+            <p class="surface-card__subtitle">آخر طلب إرسال جماعي من نفس مسار الإرسال الحقيقي.</p>
+        </div>
+        <span class="pill" data-bulk-email-status>{{ bulk_email_job.status_label }}</span>
+    </div>
+    <div class="details-grid details-grid--cards">
+        <div><span>المستلمون</span><strong data-bulk-email-recipients>{{ bulk_email_job.recipients_count }}</strong></div>
+        <div><span>تم الإرسال</span><strong data-bulk-email-sent>{{ bulk_email_job.sent_count }}</strong></div>
+        <div><span>متعثر</span><strong data-bulk-email-failed>{{ bulk_email_job.failed_count }}</strong></div>
+        <div><span>آخر تحديث</span><strong data-bulk-email-updated>{{ bulk_email_job.updated_at or '-' }}</strong></div>
+    </div>
+    <div class="list-card customers-bulk-email-result__details">
+        <strong data-bulk-email-summary>
+            {% if bulk_email_job.status == 'queued' %}
+            تم وضع الرسالة في صف الإرسال وسيتم تحديث هذه البطاقة بعد التنفيذ.
+            {% elif bulk_email_job.status == 'sent' %}
+            اكتملت العملية: تم إرسال {{ bulk_email_job.sent_count }} وتعثر {{ bulk_email_job.failed_count }}.
+            {% else %}
+            فشلت العملية بعد إرسال {{ bulk_email_job.sent_count }} وتعثر {{ bulk_email_job.failed_count }}.
+            {% endif %}
+        </strong>
+        <span>الموضوع: {{ bulk_email_job.subject or '-' }}</span>
+        <span data-bulk-email-failures {% if not bulk_email_job.first_failed_emails %}hidden{% endif %} dir="ltr">أول العناوين المتعثرة: {{ bulk_email_job.first_failed_emails|join('، ') }}</span>
+        <span data-bulk-email-activity>سجل النشاط: {{ bulk_email_job.activity_label or '-' }}</span>
+    </div>
+</section>
+{% endif %}
+
+<section class="surface-card members-inline-filters" aria-label="البحث في العملاء">
+    <form method="get" action="/customers#customers-list-card" class="members-inline-filters__form" data-preserve-scroll data-live-page-submit="1">
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="sort_by" value="{{ selected_sort_by }}">
+        <label class="members-inline-filters__field members-inline-filters__field--search">
+            <span>بحث</span>
+            <input type="text" name="search_text" value="{{ selected_customer_search_text }}" placeholder="اسم العميل أو الخدمة أو رقم الفاتورة">
+        </label>
+        <div class="members-inline-filters__actions">
+            <button type="submit">تطبيق</button>
+        </div>
+    </form>
+</section>
+
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="customers-list-card">
+            <div class="surface-card__head surface-card__head--sticky">
+                <div>
+                    <h3 class="surface-card__title">قائمة العملاء</h3>
+                    <p class="surface-card__subtitle">كل عنصر هنا يمثل عميلًا مجمعًا، وليس اشتراكًا خامًا منفردًا.</p>
+                </div>
+                <span class="surface-card__link">النتائج: {{ customers_total }}</span>
+            </div>
+
+            <div class="members-list">
+                {% for customer in customers %}
+                <article class="member-card">
+                    <div class="member-card__identity">
+                        <div class="member-card__identity-copy">
+                            <div class="member-card__title-row">
+                                <details class="actions-menu member-card__menu" style="z-index: 20;">
+                                    <summary class="actions-menu__trigger actions-menu__trigger--icon" aria-label="الإجراءات"></summary>
+                                    <div class="actions-menu__panel">
+                                        <a class="button-secondary" href="/customers/{{ customer.customer_id }}">عرض</a>
+                                        {% if can_customers_edit %}
+                                        <a class="button-secondary" href="/customers/{{ customer.customer_id }}/edit{{ customers_query }}">تعديل</a>
+                                        {% endif %}
+                                        {% if can_customers_delete %}
+                                        <form method="post" action="/customers/{{ customer.customer_id }}/delete{{ customers_query }}" class="inline-form" data-preserve-scroll data-live-page-submit="1" data-confirm-title="حذف العميل" data-confirm-text="سيتم حذف ملف العميل من صفحة العملاء فقط مع الحفاظ على كل الاشتراكات والفواتير التاريخية دون أي تلف في السجل. هل تريد المتابعة؟" data-loading-text="جارِ حذف ملف العميل...">
+                                            <button type="submit" class="button-danger">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </details>
+                                <strong class="member-card__name" title="{{ customer.customer_name }}">{{ customer.customer_name }}</strong>
+                                <span class="member-card__id">#{{ customer.customer_id }}</span>
+                            </div>
+                            <span class="member-card__email" title="{{ customer.latest_invoice_number }}">{{ customer.latest_invoice_number }}</span>
+                            <div class="member-card__meta-pills">
+                                <span class="member-card__pill">{{ customer.subscriptions_count }} سجل</span>
+                                <span class="member-card__pill">{{ customer.services_count }} خدمة</span>
+                                <span class="member-card__pill member-card__pill--money">{{ customer.total_profit|money }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">الخدمات المرتبطة</span>
+                        <strong class="member-card__section-value" title="{{ customer.services_label }}">{{ customer.services_label }}</strong>
+                        <span class="member-card__section-meta">عدد الخدمات: {{ customer.services_count }}</span>
+                        <span class="member-card__section-note">الاشتراكات: {{ customer.subscriptions_count }}</span>
+                    </div>
+
+                    <div class="member-card__section">
+                        <span class="member-card__section-label">الفاتورة وآخر نشاط</span>
+                        <strong class="member-card__section-value member-card__section-value--mono" title="{{ customer.latest_invoice_number }}">{{ customer.latest_invoice_number }}</strong>
+                        <span class="member-card__section-meta">{{ customer.latest_activity_label }}</span>
+                        <span class="member-card__section-note">ملف عميل مجمع</span>
+                    </div>
+
+                    <div class="member-card__section member-card__section--status">
+                        <span class="member-card__section-label">الربح والحالة</span>
+                        <span class="pill pill--active">عميل نشط</span>
+                        <span class="member-card__section-meta">{{ customer.total_profit|money }}</span>
+                    </div>
+                </article>
+                {% else %}
+                <div class="members-list__empty">
+                    <span class="members-list__empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
+                    <strong>لا توجد نتائج مطابقة</strong>
+                    <span>جرّب تعديل كلمات البحث أو راجع العملاء الحاليين من صفحة المبيعات.</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="pagination mt-6">
+                <span>الصفحة {{ customers_page }} من {{ customers_pages }}</span>
+                <div class="page-links">
+                    {% for page_no in customers_links %}
+                    <a class="page-link {% if page_no == customers_page %}active{% endif %}" href="/customers?page={{ page_no }}&search_text={{ selected_customer_search_text }}&sort_by={{ selected_sort_by }}#customers-list-card" data-preserve-scroll data-live-page>{{ page_no }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+{% elif edit_customer %}
+<section class="overview-strip">
+    <article class="overview-card">
+        <span>ملف العميل</span>
+        <strong>#{{ edit_customer.id }}</strong>
+        <small>تعديل هوية العميل سيُطبّق على كل السجلات المرتبطة به.</small>
+    </article>
+    <article class="overview-card">
+        <span>عدد السجلات</span>
+        <strong>{{ edit_customer.subscriptions_count }}</strong>
+        <small>عدد الاشتراكات أو المبيعات المرتبطة.</small>
+    </article>
+    <article class="overview-card">
+        <span>الخدمات</span>
+        <strong>{{ edit_customer.services_count }}</strong>
+        <small>{{ edit_customer.services_label }}</small>
+    </article>
+    <article class="overview-card">
+        <span>آخر نشاط</span>
+        <strong>{{ edit_customer.latest_activity_label }}</strong>
+        <small>آخر نشاط معروف لهذا العميل.</small>
+    </article>
+</section>
+
+<section class="members-list-layout">
+    <div class="members-list-layout__main">
+        <article class="surface-card" id="customer-edit-card">
+            <div class="surface-card__head">
+                <div>
+                    <h3 class="surface-card__title">تعديل هوية العميل</h3>
+                    <p class="surface-card__subtitle">سيتم تحديث اسم ملف العميل، كما سيُطبّق الاسم الجديد على جميع السجلات التابعة له للحفاظ على البنية الموحدة.</p>
+                </div>
+                <a href="{{ detail_context_return_to if detail_context_return_to else '/customers/' ~ edit_customer.id }}" class="surface-card__link">العودة إلى التفاصيل</a>
+            </div>
+            <form method="post" action="/customers/{{ edit_customer.id }}/edit{{ customers_query }}" class="form-grid" style="padding: 1.5rem;" data-preserve-scroll data-live-page-submit="1" data-loading-text="جارِ تحديث العميل...">
+                <input type="hidden" name="return_to" value="{{ detail_context_return_to }}">
+                <label class="member-editor__span-full">
+                    <span>اسم العميل</span>
+                    <input type="text" name="name" value="{{ edit_customer.name }}" required>
+                </label>
+                <div class="details-grid details-grid--cards member-editor__details member-editor__details--full">
+                    <div><span>عدد السجلات</span><strong>{{ edit_customer.subscriptions_count }}</strong></div>
+                    <div><span>الخدمات</span><strong>{{ edit_customer.services_label }}</strong></div>
+                    <div><span>إجمالي الربح</span><strong>{{ edit_customer.total_profit|money }}</strong></div>
+                    <div><span>آخر نشاط</span><strong>{{ edit_customer.latest_activity_label }}</strong></div>
+                </div>
+                <div class="form-actions member-editor__span-full">
+                    <button type="submit">حفظ تعديل العميل</button>
+                </div>
+            </form>
+        </article>
+    </div>
+</section>
+{% endif %}
+</div>
+{% if not edit_customer and not selected_customer and can_member_message_send %}
+<dialog class="app-dialog" id="customers-bulk-email-dialog" data-bulk-email-dialog {% if bulk_email_preview or bulk_email_notice %}open{% endif %}>
+    <article class="surface-card surface-card--modal">
+        <div class="surface-card__head">
+            <div>
+                <h3 class="surface-card__title">رسالة جماعية للعملاء</h3>
+                <p class="surface-card__subtitle">سيتم الإرسال إلى {{ bulk_email_recipients_count }} بريد صالح من سجلات العملاء، برسالة منفصلة لكل بريد.</p>
+            </div>
+            <button type="button" class="dialog-close-button" data-close-dialog aria-label="إغلاق">&times;</button>
+        </div>
+        <form method="post" action="/customers/send-bulk-email" class="form-grid" data-live-page-submit="1" data-keep-dialog-after-submit="customers-bulk-email-dialog" data-keep-dialog-history-url="/customers" data-loading-text="جاري إرسال الرسالة الجماعية...">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            {% if bulk_email_notice %}
+            <div class="customers-bulk-email-notice customers-bulk-email-notice--{{ bulk_email_notice.kind }} member-editor__span-full" data-bulk-email-notice role="status" aria-live="polite">
+                <strong>{% if bulk_email_notice.kind == 'error' %}خطأ{% else %}معلومة{% endif %}</strong>
+                <span>{{ bulk_email_notice.text }}</span>
+            </div>
+            {% endif %}
+            <label class="member-editor__span-full">
+                <span>عنوان الرسالة</span>
+                <input type="text" name="subject" value="{{ bulk_email_form.subject }}" required maxlength="160" placeholder="مثال: تحديث مهم بخصوص الاشتراكات">
+            </label>
+            <label class="member-editor__span-full">
+                <span>نص الرسالة</span>
+                <textarea name="message_body" rows="8" required placeholder="اكتب الرسالة التي ستصل لكل العملاء">{{ bulk_email_form.message_body }}</textarea>
+            </label>
+            {% if bulk_email_preview %}
+            <div class="member-editor__span-full customers-bulk-email-preview" data-bulk-email-preview>
+                <div class="details-grid details-grid--cards member-editor__details member-editor__details--full">
+                    <div><span>العناوين الصالحة</span><strong>{{ bulk_email_preview.count }}</strong></div>
+                    <div><span>بدون بريد</span><strong>{{ bulk_email_preview.missing_count }}</strong></div>
+                    <div><span>بريد غير صالح</span><strong>{{ bulk_email_preview.invalid_count }}</strong></div>
+                    <div><span>المكرر المستبعد</span><strong>{{ bulk_email_preview.duplicate_count }}</strong></div>
+                </div>
+                <div class="list-card">
+                    <strong>معاينة المستلمين النهائية</strong>
+                    <span>المصدر الفعلي: جدول {{ bulk_email_preview.source_table }}، العمود {{ bulk_email_preview.source_column }}، بترتيب {{ bulk_email_preview.source_order }}. تم فحص {{ bulk_email_preview.rows_scanned }} سجل. المكرر المستبعد: {{ bulk_email_preview.duplicate_count }}.</span>
+                </div>
+                <label class="customers-bulk-email-recipients-field">
+                    <span>العناوين التي ستستلم الرسالة فعليًا</span>
+                    <textarea name="recipient_emails" rows="7" dir="ltr" data-bulk-email-recipient-list>{{ bulk_email_preview.emails|join('\n') }}</textarea>
+                </label>
+                <details class="list-card customers-bulk-email-exclusions">
+                    <summary>المكرر والمفقود وغير الصالح</summary>
+                    {% if bulk_email_preview.duplicate_entries %}
+                    <strong>مكرر مستبعد</strong>
+                    <ul>
+                        {% for item in bulk_email_preview.duplicate_entries %}
+                        <li dir="ltr">#{{ item.member_id }} {{ item.raw_email }} ← duplicate of #{{ item.duplicate_of_member_id }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% if bulk_email_preview.missing_entries %}
+                    <strong>بدون بريد</strong>
+                    <ul>
+                        {% for item in bulk_email_preview.missing_entries %}
+                        <li>#{{ item.member_id }} {{ item.member_name or '-' }}: لا يوجد بريد محفوظ.</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% if bulk_email_preview.invalid_entries %}
+                    <strong>بريد غير صالح</strong>
+                    <ul>
+                        {% for item in bulk_email_preview.invalid_entries %}
+                        <li dir="ltr">#{{ item.member_id }} {{ item.raw_email }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% if not bulk_email_preview.duplicate_entries and not bulk_email_preview.missing_entries and not bulk_email_preview.invalid_entries %}
+                    <span>لا توجد سجلات مستبعدة.</span>
+                    {% endif %}
+                </details>
+            </div>
+            <input type="hidden" name="recipient_fingerprint" value="{{ bulk_email_preview.fingerprint }}">
+            <input type="hidden" name="preview_ready" value="1">
+            <input type="hidden" name="preview_subject" value="{{ bulk_email_form.subject }}">
+            <input type="hidden" name="preview_message_body" value="{{ bulk_email_form.message_body }}">
+            {% endif %}
+            <div class="form-actions form-actions--modal member-editor__span-full">
+                <button type="button" class="button-secondary" data-close-dialog>إلغاء</button>
+                <button type="submit" name="bulk_action" value="preview" data-loading-text="جاري تجهيز المعاينة..." {% if not bulk_email_recipients_count and not bulk_email_preview %}disabled{% endif %}>معاينة آمنة</button>
+                {% if bulk_email_preview %}
+                <button type="submit" name="bulk_action" value="send" data-bulk-email-confirm data-loading-text="جاري تأكيد الإرسال..." {% if not bulk_email_preview.count or bulk_email_preview.invalid_count %}disabled{% endif %}>تأكيد الإرسال الآن</button>
+                {% endif %}
+            </div>
+        </form>
+    </article>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    var root = document.querySelector("[data-bulk-email-job]");
+    if (!root) return;
+    var token = root.dataset.bulkEmailJob || "";
+    if (!token) return;
+    var statusNode = root.querySelector("[data-bulk-email-status]");
+    var recipientsNode = root.querySelector("[data-bulk-email-recipients]");
+    var sentNode = root.querySelector("[data-bulk-email-sent]");
+    var failedNode = root.querySelector("[data-bulk-email-failed]");
+    var updatedNode = root.querySelector("[data-bulk-email-updated]");
+    var summaryNode = root.querySelector("[data-bulk-email-summary]");
+    var failuresNode = root.querySelector("[data-bulk-email-failures]");
+    var activityNode = root.querySelector("[data-bulk-email-activity]");
+
+    function setText(node, value) {
+        if (node) node.textContent = value;
+    }
+
+    function render(job) {
+        setText(statusNode, job.status_label || "غير معروف");
+        setText(recipientsNode, job.recipients_count || 0);
+        setText(sentNode, job.sent_count || 0);
+        setText(failedNode, job.failed_count || 0);
+        setText(updatedNode, job.updated_at || "-");
+        if (summaryNode) {
+            if (job.status === "queued") {
+                summaryNode.textContent = "تم وضع الرسالة في صف الإرسال وسيتم تحديث هذه البطاقة بعد التنفيذ.";
+            } else if (job.status === "sent") {
+                summaryNode.textContent = "اكتملت العملية: تم إرسال " + (job.sent_count || 0) + " وتعثر " + (job.failed_count || 0) + ".";
+            } else if (job.status === "failed") {
+                summaryNode.textContent = "فشلت العملية بعد إرسال " + (job.sent_count || 0) + " وتعثر " + (job.failed_count || 0) + ".";
+            }
+        }
+        if (failuresNode) {
+            var failures = Array.isArray(job.first_failed_emails) ? job.first_failed_emails : [];
+            failuresNode.hidden = failures.length === 0;
+            failuresNode.textContent = failures.length ? "أول العناوين المتعثرة: " + failures.join("، ") : "";
+        }
+        if (activityNode) {
+            activityNode.textContent = "سجل النشاط: " + (job.activity_label || "-");
+        }
+        root.classList.remove("customers-bulk-email-result--info", "customers-bulk-email-result--success", "customers-bulk-email-result--warning", "customers-bulk-email-result--danger", "customers-bulk-email-result--neutral");
+        root.classList.add("customers-bulk-email-result--" + (job.tone || "neutral"));
+        return !!job.is_finished;
+    }
+
+    function poll(attempt) {
+        fetch("/customers/bulk-email-jobs/" + encodeURIComponent(token), { headers: { "Accept": "application/json" } })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (payload) {
+                if (!payload || !payload.ok || !payload.job) return;
+                if (!render(payload.job) && attempt < 30) {
+                    window.setTimeout(function () { poll(attempt + 1); }, 2000);
+                }
+            })
+            .catch(function () {
+                if (attempt < 30) {
+                    window.setTimeout(function () { poll(attempt + 1); }, 3000);
+                }
+            });
+    }
+
+    poll(0);
+})();
+
+(function () {
+    function resetBulkEmailDialog(dialog) {
+        if (!dialog || dialog.dataset.bulkEmailResetting === "1") return;
+        dialog.dataset.bulkEmailResetting = "1";
+        var form = dialog.querySelector('form[action="/customers/send-bulk-email"]');
+        if (form) {
+            form.querySelectorAll('input[name="subject"], textarea[name="message_body"]').forEach(function (field) {
+                field.value = "";
+            });
+            form.querySelectorAll('[data-bulk-email-notice], [data-bulk-email-preview]').forEach(function (node) {
+                node.remove();
+            });
+            form.querySelectorAll('input[name="recipient_fingerprint"], input[name="preview_ready"], input[name="preview_subject"], input[name="preview_message_body"]').forEach(function (node) {
+                node.remove();
+            });
+            form.querySelectorAll("[data-bulk-email-confirm]").forEach(function (button) {
+                button.remove();
+            });
+        }
+        window.setTimeout(function () {
+            delete dialog.dataset.bulkEmailResetting;
+        }, 0);
+    }
+
+    document.addEventListener("input", function (event) {
+        var list = event.target.closest("[data-bulk-email-recipient-list]");
+        if (!list) return;
+        var form = list.closest("form");
+        if (!form) return;
+        var ready = form.querySelector('input[name="preview_ready"]');
+        if (ready) ready.value = "0";
+        var confirm = form.querySelector("[data-bulk-email-confirm]");
+        if (confirm) confirm.disabled = true;
+    });
+
+    document.addEventListener("close", function (event) {
+        if (document.documentElement.dataset.panelSyncingPage === "1") return;
+        if (event.target && event.target.matches("[data-bulk-email-dialog]")) {
+            resetBulkEmailDialog(event.target);
+        }
+    }, true);
+})();
+</script>
+{% endblock %}
